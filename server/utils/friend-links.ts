@@ -5,7 +5,7 @@ export interface FriendLink {
   url: string
   description: string
   avatar: string
-  /** Site icon found on the linked page; filled in only when no avatar is set. */
+  /** Path on this server to a copy of the linked site's icon; filled in only when no avatar is set. */
   icon: string
 }
 

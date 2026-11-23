@@ -260,7 +260,7 @@ links:
 ---
 ```
 
-`title` is optional and falls back to the localized menu title. Links without a name or an `http(s)` URL are skipped, and an avatar that is not an `http(s)` URL is ignored. A link without an avatar shows the linked site's own icon instead: the server reads the page's `<link rel="icon">` / `apple-touch-icon` tags (falling back to `/favicon.ico`) when content is refreshed and remembers the result for a day. If no icon is found or it fails to load, the first letter of the name is shown. Include `links/**` in the content repo workflow's `paths` so saving friend links also refreshes the running site.
+`title` is optional and falls back to the localized menu title. Links without a name or an `http(s)` URL are skipped, and an avatar that is not an `http(s)` URL is ignored. A link without an avatar shows the linked site's own icon instead: the server reads the page's `<link rel="icon">` / `apple-touch-icon` tags (falling back to `/favicon.ico`) when content is refreshed, keeps a copy of the icon in memory for a day, and serves it from `/api/friends/icon/<hash>` so sites that forbid hotlinking still show up. If no icon is found or it fails to load, the first letter of the name is shown. Include `links/**` in the content repo workflow's `paths` so saving friend links also refreshes the running site.
 
 Generated translations are read from `translations/**/*.md`. Configure visible/generated languages with:
 
