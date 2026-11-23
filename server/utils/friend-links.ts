@@ -5,6 +5,8 @@ export interface FriendLink {
   url: string
   description: string
   avatar: string
+  /** Site icon found on the linked page; filled in only when no avatar is set. */
+  icon: string
 }
 
 export interface FriendLinksDocument {
@@ -51,6 +53,7 @@ const normalizeFriendLink = (value: unknown): FriendLink | undefined => {
     url,
     description: readText(value.description),
     avatar: isHttpUrl(avatar) ? avatar : '',
+    icon: '',
   }
 }
 

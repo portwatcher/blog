@@ -12,6 +12,7 @@
 
     <ul
       v-if="links.length"
+      ref="list"
       class="friends-list"
     >
       <li
@@ -25,12 +26,15 @@
           rel="noopener"
         >
           <img
-            v-if="link.avatar"
+            v-if="imageOf(link)"
             class="friend-avatar"
-            :src="link.avatar"
+            :class="{ 'friend-avatar--icon': !link.avatar }"
+            :src="imageOf(link)"
+            :data-friend-image="link.url"
             alt=""
             loading="lazy"
             referrerpolicy="no-referrer"
+            @error="markBroken(link.url)"
           />
           <span
             v-else
@@ -65,6 +69,30 @@ const { data } = await useFetch('/api/friends')
 
 const links = computed(() => data.value?.links ?? [])
 const pageTitle = computed(() => data.value?.title || t('friendLinks.title'))
+
+const list = ref<HTMLElement>()
+const brokenImages = ref(new Set<string>())
+
+const markBroken = (url: string) => {
+  brokenImages.value = new Set(brokenImages.value).add(url)
+}
+
+const imageOf = (link: { url: string, avatar: string, icon: string }) => {
+  if (brokenImages.value.has(link.url)) {
+    return ''
+  }
+  return link.avatar || link.icon
+}
+
+// Images that failed before hydration never fire `error` for Vue to hear.
+onMounted(() => {
+  const images = list.value?.querySelectorAll<HTMLImageElement>('img[data-friend-image]') ?? []
+  for (const image of images) {
+    if (image.complete && image.naturalWidth === 0 && image.dataset.friendImage) {
+      markBroken(image.dataset.friendImage)
+    }
+  }
+})
 
 const initialOf = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? ''
 
@@ -143,6 +171,12 @@ useHead(() => ({
   border-radius: 50%;
   object-fit: cover;
   background: var(--color-subtle);
+}
+
+.friend-avatar--icon {
+  border-radius: 22%;
+  object-fit: contain;
+  background: none;
 }
 
 .friend-avatar--initial {

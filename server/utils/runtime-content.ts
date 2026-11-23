@@ -23,6 +23,7 @@ import {
   normalizeFriendLinks,
   type FriendLinksDocument,
 } from './friend-links'
+import { resolveFriendIcons } from './friend-icons'
 
 const execFileAsync = promisify(execFile)
 const defaultCacheTtlMs = 0
@@ -470,7 +471,7 @@ const readFriendLinks = async (file?: FileRef) => {
   const parser = await parserPromise
   const raw = await readFile(file.absolutePath, 'utf8')
   const { data } = await parser(raw)
-  return normalizeFriendLinks(data)
+  return resolveFriendIcons(normalizeFriendLinks(data))
 }
 
 const isNonArticleFile = (relativePath: string) =>
