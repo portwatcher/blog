@@ -14,7 +14,7 @@ import { basename, join, relative, resolve, sep } from 'node:path'
 import { promisify } from 'node:util'
 import { createMarkdownParser } from '@nuxtjs/mdc/runtime'
 import rehypeMathjax from 'rehype-mathjax'
-import remarkMath from 'remark-math'
+import remarkSafeMath from '../../lib/remark-safe-math'
 import { useRuntimeConfig } from '#imports'
 import type { H3Event } from 'h3'
 import {
@@ -396,7 +396,7 @@ export const sortArticlesByDateDesc = (left: RuntimeArticleDocument, right: Runt
 const parserPromise = createMarkdownParser({
   remark: {
     plugins: {
-      'remark-math': { instance: remarkMath },
+      'remark-math': { instance: remarkSafeMath },
     },
   },
   rehype: {

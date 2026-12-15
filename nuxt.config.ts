@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { type GiscusProps } from '@giscus/vue'
 import Aura from '@primevue/themes/aura'
 import { definePreset } from '@primevue/themes'
+import remarkSafeMath from './lib/remark-safe-math'
 
 const BlogPreset = definePreset(Aura, {
   semantic: {
@@ -105,7 +106,10 @@ export default defineNuxtConfig({
           'rehype-mathjax': {},
         },
         remarkPlugins: {
-          'remark-math': {},
+          'remark-math': {
+            instance: remarkSafeMath,
+            src: '~/lib/remark-safe-math',
+          },
         },
         highlight: {
           theme: 'github-light',
