@@ -1,7 +1,14 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {
+  buildTranslationSystemPrompt,
+  matchesTargetPaths,
+  mergeTranslatedBodyChunks,
+} from './translation-markdown.mjs'
+
+export { buildTranslationSystemPrompt, matchesTargetPaths, mergeTranslatedBodyChunks }
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -19,7 +26,9 @@ const normalizedLanguageNames = new Map(
 const firstEnv = (...names) => {
   for (const name of names) {
     const value = process.env[name]
-    if (value && value.trim()) return value.trim()
+    if (value && value.trim()) {
+      return value.trim()
+    }
   }
   return ''
 }
@@ -33,6 +42,28 @@ const parseCsv = (value, fallback = []) => {
   return items.length > 0 ? items : fallback
 }
 
+const parsePathList = (value) =>
+  String(value || '')
+    .split(/[\n,]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+
+const parseCliTargetPaths = (argv = process.argv) => {
+  const paths = []
+
+  for (let index = 2; index < argv.length; index += 1) {
+    const arg = argv[index]
+    if (arg === '--path' && argv[index + 1]) {
+      paths.push(...parsePathList(argv[index + 1]))
+      index += 1
+    } else if (arg.startsWith('--path=')) {
+      paths.push(...parsePathList(arg.slice('--path='.length)))
+    }
+  }
+
+  return paths
+}
+
 const numberEnv = (name, fallback) => {
   const value = Number(process.env[name] || 0)
   return Number.isFinite(value) && value > 0 ? value : fallback
@@ -42,12 +73,14 @@ const config = {
   apiKey: firstEnv('TRANSLATION_OPENAI_API_KEY', 'OPENAI_API_KEY'),
   baseUrl: firstEnv('TRANSLATION_OPENAI_BASE_URL', 'OPENAI_BASE_URL') || 'https://api.openai.com/v1',
   model: firstEnv('TRANSLATION_OPENAI_MODEL', 'OPENAI_MODEL') || 'gpt-4o-mini',
+  reasoningEffort: firstEnv('TRANSLATION_REASONING_EFFORT', 'OPENAI_REASONING_EFFORT'),
   languages: parseCsv(process.env.TRANSLATION_LANGUAGES, ['zh', 'en', 'ja']),
   sourceLangCode: process.env.TRANSLATION_SOURCE_LANG || '',
   sourceLanguage: process.env.TRANSLATION_SOURCE_LANGUAGE || 'Chinese',
   postsDir: process.env.TRANSLATION_POSTS_DIR || 'posts',
   outputDir: process.env.TRANSLATION_OUTPUT_DIR || 'translations',
   force: process.env.TRANSLATION_FORCE === 'true' || process.argv.includes('--force'),
+  targetPaths: [...parsePathList(process.env.TRANSLATION_PATHS), ...parseCliTargetPaths()],
   maxArticles: Number(process.env.TRANSLATION_MAX_ARTICLES || 0),
   bodyChunkChars: numberEnv('TRANSLATION_BODY_CHUNK_CHARS', 6000),
   requestTimeoutMs: numberEnv('TRANSLATION_REQUEST_TIMEOUT_MS', 180000),
@@ -123,11 +156,21 @@ const detectArticleLanguage = ({ title, description, body }) => {
   const cjkCount = counts.kana + counts.han
   const kanaRatio = counts.kana / Math.max(1, cjkCount)
 
-  if (titleCounts.kana >= 2 && counts.kana >= 3) return 'ja'
-  if (counts.kana >= 80 && kanaRatio >= 0.2) return 'ja'
-  if (counts.kana >= 20 && kanaRatio >= 0.35) return 'ja'
-  if (counts.han >= 8 && counts.han >= counts.latin * 0.35) return 'zh'
-  if (counts.latin >= 20 && counts.latin >= cjkCount * 1.5) return 'en'
+  if (titleCounts.kana >= 2 && counts.kana >= 3) {
+    return 'ja'
+  }
+  if (counts.kana >= 80 && kanaRatio >= 0.2) {
+    return 'ja'
+  }
+  if (counts.kana >= 20 && kanaRatio >= 0.35) {
+    return 'ja'
+  }
+  if (counts.han >= 8 && counts.han >= counts.latin * 0.35) {
+    return 'zh'
+  }
+  if (counts.latin >= 20 && counts.latin >= cjkCount * 1.5) {
+    return 'en'
+  }
 
   return ''
 }
@@ -141,7 +184,9 @@ const walkMarkdownFiles = async (dir) => {
   const files = []
 
   for (const entry of entries) {
-    if (entry.name.startsWith('.')) continue
+    if (entry.name.startsWith('.')) {
+      continue
+    }
 
     const path = join(dir, entry.name)
     if (entry.isDirectory()) {
@@ -174,10 +219,14 @@ const splitFrontmatter = (content, path) => {
 const parseFrontmatterString = (frontmatter, key) => {
   const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const match = frontmatter.match(new RegExp(`^${escaped}\\s*:\\s*(.*)$`, 'm'))
-  if (!match) return ''
+  if (!match) {
+    return ''
+  }
 
   const value = match[1].trim()
-  if (!value) return ''
+  if (!value) {
+    return ''
+  }
   if (
     (value.startsWith('"') && value.endsWith('"')) ||
     (value.startsWith("'") && value.endsWith("'"))
@@ -261,11 +310,7 @@ const requestTranslationOnce = async (
     messages: [
       {
         role: 'system',
-        content: [
-          'You translate blog articles while preserving Markdown, MDC, HTML, math, code fences, inline code, URLs, image links, video tags, and component syntax.',
-          'Translate prose only. Do not translate code identifiers, URLs, file paths, or frontmatter keys.',
-          'Return only strict JSON with string fields: title, description, body.',
-        ].join(' '),
+        content: buildTranslationSystemPrompt(),
       },
       {
         role: 'user',
@@ -279,6 +324,10 @@ const requestTranslationOnce = async (
         }),
       },
     ],
+  }
+
+  if (config.reasoningEffort) {
+    requestBody.reasoning_effort = config.reasoningEffort
   }
 
   if (useResponseFormat) {
@@ -336,7 +385,9 @@ const requestTranslation = async (input, useResponseFormat = true) => {
 }
 
 const splitLongPart = (part, maxChars) => {
-  if (part.length <= maxChars) return [part]
+  if (part.length <= maxChars) {
+    return [part]
+  }
 
   const chunks = []
   let current = ''
@@ -362,12 +413,16 @@ const splitLongPart = (part, maxChars) => {
     }
   }
 
-  if (current) chunks.push(current)
+  if (current) {
+    chunks.push(current)
+  }
   return chunks
 }
 
 const splitBodyChunks = (body) => {
-  if (!body || body.length <= config.bodyChunkChars) return [body || '']
+  if (!body || body.length <= config.bodyChunkChars) {
+    return [body || '']
+  }
 
   const parts = body.split(/(\n{2,})/)
   const blocks = []
@@ -387,14 +442,20 @@ const splitBodyChunks = (body) => {
     }
   }
 
-  if (current) chunks.push(current)
+  if (current) {
+    chunks.push(current)
+  }
   return chunks
 }
 
 const translateArticle = async ({ lang, sourceLanguage, title, description, body }) => {
   const bodyChunks = splitBodyChunks(body)
   if (bodyChunks.length === 1) {
-    return requestTranslation({ lang, sourceLanguage, title, description, body })
+    const translated = await requestTranslation({ lang, sourceLanguage, title, description, body })
+    return {
+      ...translated,
+      body: mergeTranslatedBodyChunks([translated.body]),
+    }
   }
 
   console.log(`Chunking body into ${bodyChunks.length} requests`)
@@ -416,7 +477,7 @@ const translateArticle = async ({ lang, sourceLanguage, title, description, body
   return {
     title: metadata.title,
     description: metadata.description,
-    body: translatedChunks.join('').trim(),
+    body: mergeTranslatedBodyChunks(translatedChunks),
   }
 }
 
@@ -507,7 +568,19 @@ const main = async () => {
   }
 
   const postFiles = await walkMarkdownFiles(join(rootDir, config.postsDir))
-  const limitedPostFiles = config.maxArticles > 0 ? postFiles.slice(0, config.maxArticles) : postFiles
+  const matchedPostFiles = config.targetPaths.length > 0
+    ? postFiles.filter((postFile) => {
+        const sourceRelativePath = relative(rootDir, postFile).replaceAll('\\', '/')
+        const postRelativePath = relative(join(rootDir, config.postsDir), postFile).replaceAll('\\', '/')
+        return matchesTargetPaths(sourceRelativePath, postRelativePath, config.targetPaths)
+      })
+    : postFiles
+
+  if (config.targetPaths.length > 0 && matchedPostFiles.length === 0) {
+    throw new Error(`No posts matched target paths: ${config.targetPaths.join(', ')}`)
+  }
+
+  const limitedPostFiles = config.maxArticles > 0 ? matchedPostFiles.slice(0, config.maxArticles) : matchedPostFiles
   let changed = false
 
   for (const postFile of limitedPostFiles) {
@@ -517,7 +590,13 @@ const main = async () => {
   console.log(changed ? 'Content language metadata or translations updated.' : 'Content language metadata and translations already current.')
 }
 
-main().catch((error) => {
-  console.error(error)
-  process.exit(1)
-})
+const isEntryPoint =
+  Boolean(process.argv[1]) &&
+  fileURLToPath(import.meta.url) === resolve(process.argv[1])
+
+if (isEntryPoint) {
+  main().catch((error) => {
+    console.error(error)
+    process.exit(1)
+  })
+}

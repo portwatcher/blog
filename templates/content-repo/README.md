@@ -102,6 +102,7 @@ TRANSLATION_OPENAI_BASE_URL=https://api.openai.com/v1
 
 # variables
 TRANSLATION_OPENAI_MODEL=gpt-4o-mini
+TRANSLATION_REASONING_EFFORT=low
 TRANSLATION_LANGUAGES=zh,en,ja
 TRANSLATION_SOURCE_LANG=zh
 TRANSLATION_SOURCE_LANGUAGE=Chinese
@@ -112,7 +113,7 @@ TRANSLATION_MAX_RETRIES=3
 
 The workflow detects each source post's original language from its title, description, and body whenever posts are published or updated. It writes `lang` for non-default source languages, corrects stale `lang` values, and skips generated translations for the detected source language.
 
-Run the workflow manually with `force_translate=true` to regenerate all translations even when source hashes have not changed.
+Run the workflow manually with `force_translate=true` to regenerate translations even when source hashes have not changed. Set `target_paths` (for example, `posts/General/welcome.md`) to restrict a manual run to specific posts.
 
 ### Image Build Dispatch
 

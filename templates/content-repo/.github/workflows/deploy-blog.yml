@@ -9,7 +9,7 @@ on:
       - categories/**
       - links/**
       - media/**
-      - scripts/translate-posts.mjs
+      - scripts/**
       - .github/workflows/deploy-blog.yml
   workflow_dispatch:
     inputs:
@@ -18,6 +18,11 @@ on:
         required: false
         type: boolean
         default: false
+      target_paths:
+        description: Optional comma-separated post paths to translate (all posts when empty)
+        required: false
+        type: string
+        default: ''
 
 concurrency:
   group: blog-content-automation
@@ -61,12 +66,14 @@ jobs:
           TRANSLATION_OPENAI_API_KEY: ${{ secrets.TRANSLATION_OPENAI_API_KEY }}
           TRANSLATION_OPENAI_BASE_URL: ${{ secrets.TRANSLATION_OPENAI_BASE_URL }}
           TRANSLATION_OPENAI_MODEL: ${{ vars.TRANSLATION_OPENAI_MODEL }}
+          TRANSLATION_REASONING_EFFORT: ${{ vars.TRANSLATION_REASONING_EFFORT }}
           TRANSLATION_LANGUAGES: ${{ vars.TRANSLATION_LANGUAGES }}
           TRANSLATION_SOURCE_LANGUAGE: ${{ vars.TRANSLATION_SOURCE_LANGUAGE }}
           TRANSLATION_SOURCE_LANG: ${{ vars.TRANSLATION_SOURCE_LANG }}
           TRANSLATION_BODY_CHUNK_CHARS: ${{ vars.TRANSLATION_BODY_CHUNK_CHARS }}
           TRANSLATION_REQUEST_TIMEOUT_MS: ${{ vars.TRANSLATION_REQUEST_TIMEOUT_MS }}
           TRANSLATION_MAX_RETRIES: ${{ vars.TRANSLATION_MAX_RETRIES }}
+          TRANSLATION_PATHS: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.target_paths || '' }}
           TRANSLATION_FORCE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.force_translate == 'true' && 'true' || 'false' }}
         run: node scripts/translate-posts.mjs
 

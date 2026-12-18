@@ -7,7 +7,7 @@ Personal blog implementing the Classify theme of [Farbox](https://github.com/hep
 ## Features
 
 - RSS feed at `/feed`
-- Markdown and MathJax
+- Markdown (including clickable footnotes) and MathJax
 - Responsive menu with an interface language dropdown (English, 中文, 日本語)
 - Interface language saved in localStorage (`blog-ui-locale`), including article list translations and dates
 - Generated article translations with an independent per-article language selector (`?lang=`)
@@ -269,7 +269,7 @@ NUXT_PUBLIC_TRANSLATION_LANGUAGES=zh,en,ja
 NUXT_PUBLIC_ORIGINAL_LANGUAGE=zh
 ```
 
-Translated article pages are available with `?lang=<code>` on the original article URL, for example `/articles/Your%20Title?lang=en`.
+Translated article pages are available with `?lang=<code>` on the original article URL, for example `/articles/Your%20Title?lang=en`. In-page anchor and Markdown footnote links preserve the active `?lang=` query parameter and scroll to/from the bottom notes without remounting the page.
 
 ### GitHub Template Onboarding
 

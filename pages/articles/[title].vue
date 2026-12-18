@@ -70,10 +70,21 @@
 </template>
 
 <script setup lang="ts">
-// Language tabs only change the query string, so key the page by fullPath to
-// keep Nuxt's page-loading lifecycle aligned with the article fetch.
+import '~/assets/css/article-markdown.css'
+
+// Key by decoded article title and language query so in-page hash jumps
+// and percent-encoding differences from browser popstate never remount the page.
 definePageMeta({
-  key: (route) => route.fullPath,
+  key: (route) => {
+    const title = Array.isArray(route.params.title)
+      ? route.params.title[0] || ''
+      : String(route.params.title || '')
+    const lang = Array.isArray(route.query.lang)
+      ? route.query.lang[0] || ''
+      : String(route.query.lang || '')
+
+    return `${title}::${lang}`
+  },
 })
 
 const route = useRoute()
@@ -152,7 +163,11 @@ const configuredTranslationLanguages = computed(() =>
     .filter(Boolean),
 )
 
-const currentLang = computed(() => String(route.query.lang || ''))
+const currentLang = computed(() =>
+  Array.isArray(route.query.lang)
+    ? String(route.query.lang[0] || '')
+    : String(route.query.lang || ''),
+)
 const sourceLang = computed(() => String(article.value?.sourceLang || config.public.originalLanguage || 'zh'))
 const availableTranslations = computed(() => article.value?.availableTranslations ?? [])
 const commentDiscussionTerm = computed(() =>
@@ -215,6 +230,15 @@ const languageRoute = (lang: string) => {
     delete query.lang
   } else {
     query.lang = lang
+  }
+
+  const title = getRouteTitle(route.params.title)
+  if (title) {
+    return {
+      name: 'articles-title',
+      params: { title },
+      query,
+    }
   }
 
   return {
@@ -420,361 +444,6 @@ const unlock = async function () {
   .language-tabs {
     justify-content: flex-start;
     padding-left: 0;
-  }
-}
-</style>
-
-<style>
-.post {
-  width: 100%;
-  max-width: 44rem;
-  min-width: 0;
-  margin: 0 auto;
-  box-sizing: border-box;
-  color: var(--color-text);
-  font-family: var(--font-sans);
-  font-size: 1.1875rem;
-  line-height: 1.92;
-  letter-spacing: 0;
-  word-spacing: 0.04em;
-  overflow-wrap: break-word;
-  word-break: normal;
-  line-break: loose;
-  hanging-punctuation: first allow-end;
-}
-
-.markdown {
-  font-size: 1em;
-}
-
-.markdown :where(p, blockquote, ul, ol, dl, table, pre, details) {
-  margin-top: 0;
-  margin-bottom: 1.35em;
-}
-
-.markdown :where(p, li, blockquote) {
-  line-height: inherit;
-}
-
-.markdown p {
-  overflow-wrap: break-word;
-  word-break: normal;
-  hyphens: auto;
-}
-
-.post .title {
-  color: var(--color-heading);
-  font-family: var(--font-serif);
-  font-size: clamp(2rem, 1.72rem + 1.15vw, 2.75rem);
-  font-weight: 720;
-  letter-spacing: 0;
-  padding: 0.5rem 0 2rem;
-  margin: 0;
-  text-align: center;
-  line-height: 1.2;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-
-.post .article-title-text {
-  display: inline-block;
-  max-width: 100%;
-}
-
-.post .article-title-text--transition-owned {
-  opacity: 0;
-}
-
-.markdown p:has(> img),
-.markdown p:has(> video) {
-  display: block;
-  clear: both;
-  padding: 1rem 0;
-}
-
-.post video {
-  margin-left: auto;
-  margin-right: auto;
-  max-width: 100%;
-  max-height: 40rem;
-  display: block;
-}
-
-.post audio {
-  display: block;
-  margin-left: auto;
-  margin-right: auto;
-  margin-top: 1rem;
-  margin-bottom: 1rem;
-  max-width: 100%;
-}
-
-.markdown :where(iframe, object, embed) {
-  display: block;
-  max-width: 100%;
-  box-sizing: border-box;
-  margin: 2rem auto;
-}
-
-.markdown iframe {
-  aspect-ratio: var(--markdown-embed-ratio, 16 / 9);
-  height: auto;
-}
-
-.markdown img {
-  display: block;
-  float: none !important;
-  clear: both;
-  width: 100% !important;
-  max-width: 100% !important;
-  height: auto !important;
-  max-height: none !important;
-  margin: 2rem auto;
-  object-fit: contain;
-  border-radius: 0.375rem;
-}
-
-.post code {
-  background-color: color-mix(in oklch, var(--color-subtle) 88%, var(--color-border));
-  padding: 0.16em 0.36em;
-  border-radius: 0.375rem;
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.9em;
-}
-
-.post pre code {
-  background-color: inherit;
-  padding: 0;
-  border-radius: 0;
-  font-size: inherit;
-}
-
-.markdown pre code:not([class*="language-"]) {
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
-  word-break: normal;
-}
-
-.post .content {
-  margin: 0 0 3em 0;
-}
-
-.post .content .info {
-  margin-top: 3.5em;
-}
-
-.post .content .info .tags {
-  display: inline;
-  float: left;
-  padding-top: 1em;
-}
-
-.post .content .info .tags a {
-  padding: 0 10px;
-  color: var(--color-muted);
-}
-
-.post .content .info .tags a:hover {
-  color: var(--color-heading);
-}
-
-.post .content .info .date {
-  font-size: 0.875rem;
-  padding: 1em 0;
-  color: var(--color-muted);
-  text-align: right;
-  border-top: 1px solid var(--color-border);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.markdown a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.markdown :where(p, li, blockquote, td) a {
-  color: var(--color-link);
-  text-decoration: underline;
-  text-decoration-thickness: 0.08em;
-  text-underline-offset: 0.18em;
-}
-
-.markdown :where(p, li, blockquote, td) a:hover {
-  text-decoration-thickness: 0.12em;
-}
-
-.markdown :where(h1, h2, h3, h4, h5, h6) a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.markdown .toc {
-  line-height: 1.7;
-  border: 1px solid var(--color-border);
-  border-radius: 0.375rem;
-  padding: 1.1rem 1.25rem;
-  background: var(--color-subtle);
-}
-
-.markdown .toc li ul {
-  margin: 0;
-  padding-top: 0;
-}
-
-.markdown blockquote .p_part p,
-.markdown li .p_part p {
-  text-indent: 0 !important;
-}
-
-.markdown blockquote {
-  color: var(--color-muted);
-  font-style: normal;
-  background-color: var(--color-subtle);
-  border: 1px solid var(--color-border);
-  border-radius: 0.375rem;
-  margin-top: 2rem;
-  margin-bottom: 2rem;
-  padding: 1.1rem 1.25rem;
-  overflow-wrap: break-word;
-}
-
-.markdown pre {
-  border: 1px solid var(--color-soft-border);
-  border-radius: 0.5rem;
-  margin-top: 1.25rem;
-  margin-bottom: 2rem;
-  padding: 1.1rem 1.25rem;
-  display: block;
-  overflow: auto;
-  background: var(--color-subtle);
-  font-family: var(--font-mono);
-  font-size: 0.95rem;
-  line-height: 1.75;
-}
-
-.markdown h1 {
-  margin: 3.25rem 0 1.35rem;
-  padding-bottom: 0.3rem;
-  border-bottom: 1px solid var(--color-border);
-  color: var(--color-heading);
-  font-family: var(--font-serif);
-  font-size: 1.75em;
-  font-weight: 680;
-  line-height: 1.32;
-  text-wrap: pretty;
-  overflow-wrap: break-word;
-}
-
-.markdown h2 {
-  margin: 2.85rem 0 1.15rem;
-  padding-bottom: 0.25rem;
-  border-bottom: 1px solid var(--color-soft-border);
-  color: var(--color-heading);
-  font-family: var(--font-serif);
-  font-size: 1.45em;
-  font-weight: 660;
-  line-height: 1.36;
-  text-wrap: pretty;
-  overflow-wrap: break-word;
-}
-
-.markdown h3 {
-  font-size: 1.2em;
-  margin: 2.4rem 0 1rem;
-  color: var(--color-heading);
-  font-family: var(--font-serif);
-  font-weight: 650;
-  line-height: 1.42;
-  text-wrap: pretty;
-  overflow-wrap: break-word;
-}
-
-.markdown table {
-  display: block;
-  width: max-content;
-  max-width: 100%;
-  overflow: auto;
-  border-spacing: 0;
-  border-collapse: collapse;
-  margin: 2rem 0 2.6rem;
-}
-
-.markdown strong,
-.markdown b {
-  color: var(--color-heading);
-  font-weight: 700;
-}
-
-.markdown :where(th, td) {
-  padding: 0.45rem 0.75rem;
-  border: 1px solid var(--color-border);
-}
-
-.markdown th {
-  font-weight: 650;
-  background: var(--color-subtle);
-}
-
-.markdown hr {
-  height: 1px;
-  border: 0;
-  background: var(--color-border);
-  margin: 3rem 0;
-}
-
-.markdown ul,
-.markdown ol {
-  line-height: inherit;
-  padding-left: 1.45em;
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-.markdown li + li {
-  margin-top: 0.45rem;
-}
-
-.markdown li > :where(p, ul, ol) {
-  margin-top: 0.55rem;
-  margin-bottom: 0.55rem;
-}
-
-@supports (word-break: auto-phrase) {
-  .post:lang(zh) {
-    word-break: auto-phrase;
-  }
-
-  .post:lang(zh) .markdown :where(h1, h2, h3) {
-    word-break: auto-phrase;
-  }
-}
-
-@media (max-width: 640px) {
-  .post {
-    width: 100%;
-    overflow-x: clip;
-    font-size: 1.125rem;
-    line-height: 1.9;
-    word-spacing: 0.03em;
-  }
-
-  .post .title {
-    font-size: 1.9rem;
-    text-align: left;
-  }
-
-  .markdown h1 {
-    font-size: 1.55em;
-    line-height: 1.38;
-  }
-
-  .markdown h2 {
-    font-size: 1.32em;
-  }
-
-  .markdown h3 {
-    font-size: 1.15em;
   }
 }
 </style>

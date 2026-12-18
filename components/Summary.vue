@@ -1,11 +1,11 @@
 <template>
   <div class="summary">
     <h2>
-      <NuxtLink :to="`/articles/${getArticleRouteTitle(article)}`">
+      <NuxtLink :to="getArticleRouteLocation(article)">
         {{ article.title }}
       </NuxtLink>
     </h2>
-    <NuxtLink :to="`/articles/${getArticleRouteTitle(article)}`">
+    <NuxtLink :to="getArticleRouteLocation(article)">
       {{ article.description }}
     </NuxtLink>
   </div>

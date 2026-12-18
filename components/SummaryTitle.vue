@@ -1,6 +1,6 @@
 <template>
   <div class="summary-title">
-    <NuxtLink :to="`/articles/${getArticleRouteTitle(article)}`">
+    <NuxtLink :to="getArticleRouteLocation(article)">
       {{ article.title }}
     </NuxtLink>
     <span>{{ $d(new Date(article.date), 'short') }}</span>

@@ -19,7 +19,6 @@ const article = computed(() => articles.value?.[0])
 
 
 if (article.value && article.value.title) {
-  const location = `/articles/${article.value.title}`
-  await navigateTo(location)
+  await navigateTo(getArticleRouteLocation(article.value))
 }
 </script>

@@ -311,6 +311,7 @@ const applyPlaceholders = (value, placeholders) =>
 const automationFileModes = new Map([
   ['.github/workflows/deploy-blog.yml', new Set(['translate', 'build', 'deploy'])],
   ['scripts/translate-posts.mjs', new Set(['translate', 'build', 'deploy'])],
+  ['scripts/translation-markdown.mjs', new Set(['translate', 'build', 'deploy'])],
 ])
 
 const shouldCopyTemplateFile = (relativePath, automation) => {
