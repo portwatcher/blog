@@ -18,6 +18,7 @@ Personal blog implementing the Classify theme of [Farbox](https://github.com/hep
 - Git-backed private content repo through Nuxt Content
 - Decap CMS at `/admin`
 - S3-compatible image/video uploads with multipart upload support
+- Quoted posts from X (Twitter), readable even where X is blocked
 - Optional Git LFS media backup into the content repo
 
 ## Local Development
@@ -384,6 +385,23 @@ NUXT_CMS_LFS_AUTH_TOKEN=github_pat_or_deploy_token_with_write_access
 ```
 
 The deployment runtime must have `git` and `git-lfs` installed. After S3 multipart completion, the server clones the content repo, ensures `media/**` is tracked by Git LFS, downloads the S3 object, commits it under `NUXT_CMS_LFS_MEDIA_DIR`, and pushes it back.
+
+## Quoting Posts From X
+
+In the Decap rich text editor choose **Tweet** from the add-component menu and
+paste a link to the post (`x.com` or `twitter.com`), or write MDC manually:
+
+```md
+::tweet{url="https://x.com/jack/status/20"}
+::
+```
+
+The server reads the post's author, text and date from X's public oEmbed
+endpoint, keeps them in memory for a day, and renders them as a plain card. No
+API key is needed. As the reader approaches the card, the official X embed is
+loaded and takes its place, adding pictures, video and quoted posts. If X is
+blocked or fails to load, the card stays; if the post itself cannot be read, a
+link to it is shown.
 
 ## Deploy Your Own Blog
 

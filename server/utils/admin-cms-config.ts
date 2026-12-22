@@ -147,7 +147,7 @@ export const getAdminCmsConfig = (event: H3Event) => {
             label: 'Body',
             name: 'body',
             widget: 'markdown',
-            hint: 'Rich text: Add Component -> S3 Image or S3 Video. Markdown mode: paste or drop an image/video to upload and insert it.',
+            hint: 'Rich text: Add Component -> Media Image, Video or Tweet. Markdown mode: paste or drop an image/video to upload and insert it.',
           },
         ],
       },

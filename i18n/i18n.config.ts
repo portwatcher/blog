@@ -63,6 +63,9 @@ export default defineI18nConfig(() => ({
       movie: 'Movies',
       loadMore: 'Load More',
       skipToContent: 'Skip to content',
+      tweet: {
+        view: 'View post on X',
+      },
       archiveView: {
         label: 'Archive view',
         list: 'List view',
@@ -107,6 +110,9 @@ export default defineI18nConfig(() => ({
       movie: '影',
       loadMore: '更多',
       skipToContent: '跳到正文',
+      tweet: {
+        view: '在 X 上查看',
+      },
       archiveView: {
         label: '归档视图',
         list: '列表视图',
@@ -151,6 +157,9 @@ export default defineI18nConfig(() => ({
       movie: '映画',
       loadMore: 'さらに',
       skipToContent: '本文へ移動',
+      tweet: {
+        view: 'X で見る',
+      },
       archiveView: {
         label: 'アーカイブ表示',
         list: 'リスト表示',
