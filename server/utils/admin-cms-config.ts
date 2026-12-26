@@ -133,7 +133,7 @@ export const getAdminCmsConfig = (event: H3Event) => {
             name: 'translationNotes',
             widget: 'text',
             required: false,
-            hint: 'Optional guidance sent to the translation LLM (glossary, tone, terms to keep untranslated, cultural context, or footnote hints).',
+            hint: 'Optional supplemental guidance sent to the translation LLM alongside the default rules (glossary, tone, terms to keep untranslated, cultural context, or footnote hints).',
           },
           { label: 'Legacy path', name: 'legacyPath', widget: 'hidden', required: false },
           {

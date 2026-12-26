@@ -186,7 +186,9 @@ test('buildTranslationSystemPrompt and buildTranslationMessages include optional
   const notes = '- Keep "Npcify" untranslated\n- Use a dry, conversational tone'
   const prompt = buildTranslationSystemPrompt(notes)
 
-  assert.match(prompt, /Author translation notes:/i)
+  assert.match(prompt, /Author translation notes \(supplemental to all rules above\):/i)
+  assert.match(prompt, /supplement rather than replace the rules above/i)
+  assert.doesNotMatch(prompt, /prioritize them over/i)
   assert.match(prompt, /Keep "Npcify" untranslated/)
   assert.match(prompt, /Use a dry, conversational tone/)
   assert.match(prompt, /Do not copy these notes into the translated output/i)

@@ -24,8 +24,8 @@ export const buildTranslationSystemPrompt = (translationNotes = '') => {
   if (notes) {
     lines.push(
       '',
-      'Author translation notes:',
-      'Follow these article-specific instructions from the author. If they specify terminology, tone, terms to keep untranslated, cultural context, or footnote preferences, prioritize them over the general style rules above, while still preserving Markdown/MDC/code syntax and returning only strict JSON with string fields: title, description, body. Do not copy these notes into the translated output unless explicitly requested.',
+      'Author translation notes (supplemental to all rules above):',
+      'Apply these article-specific notes in addition to all rules above—they supplement rather than replace the rules above. Use them as extra guidance for terminology, tone, context, or specific expressions while still following every rule above (including Markdown/MDC/code preservation, footnote rules, and returning only strict JSON with string fields: title, description, body). Do not copy these notes into the translated output unless explicitly requested.',
       notes,
     )
   }

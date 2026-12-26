@@ -113,7 +113,7 @@ TRANSLATION_MAX_RETRIES=3
 
 The workflow detects each source post's original language from its title, description, and body whenever posts are published or updated. It writes `lang` for non-default source languages, corrects stale `lang` values, and skips generated translations for the detected source language.
 
-Posts may also include an optional `translationNotes` frontmatter field (editable as **Translation notes** in `/admin`). When present, those notes are appended to the system prompt sent to the translation LLM for that article (including across chunked requests) and stripped from generated files under `translations/`. Changing `translationNotes` updates the source hash so translations regenerate automatically.
+Posts may also include an optional `translationNotes` frontmatter field (editable as **Translation notes** in `/admin`). When present, those notes are appended to the system prompt as supplemental article-specific guidance alongside the built-in translation rules (including across chunked requests) and stripped from generated files under `translations/`. Changing `translationNotes` updates the source hash so translations regenerate automatically.
 
 Run the workflow manually with `force_translate=true` to regenerate translations even when source hashes have not changed. Set `target_paths` (for example, `posts/General/welcome.md`) to restrict a manual run to specific posts.
 
