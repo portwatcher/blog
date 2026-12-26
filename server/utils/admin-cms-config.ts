@@ -128,6 +128,13 @@ export const getAdminCmsConfig = (event: H3Event) => {
               { label: 'Private', value: 'private' },
             ],
           },
+          {
+            label: 'Translation notes',
+            name: 'translationNotes',
+            widget: 'text',
+            required: false,
+            hint: 'Optional guidance sent to the translation LLM (glossary, tone, terms to keep untranslated, cultural context, or footnote hints).',
+          },
           { label: 'Legacy path', name: 'legacyPath', widget: 'hidden', required: false },
           {
             label: 'Cover image',

@@ -1,5 +1,10 @@
-export const buildTranslationSystemPrompt = () =>
-  [
+export const normalizeTranslationNotes = (value) =>
+  String(value ?? '')
+    .replace(/\r\n/g, '\n')
+    .trim()
+
+export const buildTranslationSystemPrompt = (translationNotes = '') => {
+  const lines = [
     'You translate blog articles into the target language while preserving Markdown, MDC, HTML, math, code fences, inline code, URLs, image links, video tags, and component syntax.',
     '',
     'Rules:',
@@ -13,7 +18,54 @@ export const buildTranslationSystemPrompt = () =>
     '- Reserve footnotes for genuine memes, allusions, slang, wordplay, and hard-to-convey cultural nuances—not ordinary non-figurative prose or standard technical terms.',
     '- Place footnotes only in body, never in title or description. Preserve any existing source footnotes and ensure newly added translator notes use non-colliding labels.',
     '- Return only strict JSON with string fields: title, description, body.',
-  ].join('\n')
+  ]
+
+  const notes = normalizeTranslationNotes(translationNotes)
+  if (notes) {
+    lines.push(
+      '',
+      'Author translation notes:',
+      'Follow these article-specific instructions from the author. If they specify terminology, tone, terms to keep untranslated, cultural context, or footnote preferences, prioritize them over the general style rules above, while still preserving Markdown/MDC/code syntax and returning only strict JSON with string fields: title, description, body. Do not copy these notes into the translated output unless explicitly requested.',
+      notes,
+    )
+  }
+
+  return lines.join('\n')
+}
+
+export const buildTranslationMessages = ({
+  lang,
+  targetLanguage,
+  sourceLanguage,
+  title,
+  description,
+  body,
+  translationNotes = '',
+}) => [
+  {
+    role: 'system',
+    content: buildTranslationSystemPrompt(translationNotes),
+  },
+  {
+    role: 'user',
+    content: JSON.stringify({
+      sourceLanguage,
+      targetLanguage,
+      targetLanguageCode: lang,
+      title,
+      description,
+      body,
+    }),
+  },
+]
+
+export {
+  parseFrontmatterString,
+  removeFrontmatterValue,
+  serializeMarkdownDocument,
+  splitFrontmatter,
+  upsertFrontmatterValue,
+} from './translation-frontmatter.mjs'
 
 const backtickFenceOpenPattern = /^[ ]{0,3}(`{3,})[^`]*$/
 const tildeFenceOpenPattern = /^[ ]{0,3}(~{3,}).*$/

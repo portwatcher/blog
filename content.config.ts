@@ -37,6 +37,7 @@ export default defineContentConfig({
         status: z.enum(['draft', 'public', 'private']).default('public'),
         lang: z.string().optional(),
         legacyPath: z.string().optional(),
+        translationNotes: z.string().optional(),
         cover: mediaAssetSchema.optional(),
         video: mediaAssetSchema.optional(),
       }),

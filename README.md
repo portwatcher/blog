@@ -247,6 +247,8 @@ Your content goes here.
 
 Set `status: draft` to keep an article out of listings and direct article responses. Set `status: private` to hide an article behind the article password, or `status: public` to publish it.
 
+Optionally add `translationNotes` in frontmatter (or via **Translation notes** in `/admin`) to pass article-specific instructions—such as terminology, tone, terms to keep untranslated, or cultural context—to the translation LLM. `translationNotes` is omitted from public article responses and generated translation files, and editing it invalidates cached translations on the next run.
+
 Friend links shown at `/friends` are read from `links/friends.md`. Edit them in `/admin` under **Friend Links**, or write the frontmatter directly:
 
 ```md

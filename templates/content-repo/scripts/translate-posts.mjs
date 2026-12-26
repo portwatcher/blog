@@ -1,14 +1,33 @@
 import { createHash } from 'node:crypto'
+import { realpathSync } from 'node:fs'
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  buildTranslationMessages,
   buildTranslationSystemPrompt,
   matchesTargetPaths,
   mergeTranslatedBodyChunks,
+  normalizeTranslationNotes,
+  parseFrontmatterString,
+  removeFrontmatterValue,
+  serializeMarkdownDocument,
+  splitFrontmatter,
+  upsertFrontmatterValue,
 } from './translation-markdown.mjs'
 
-export { buildTranslationSystemPrompt, matchesTargetPaths, mergeTranslatedBodyChunks }
+export {
+  buildTranslationMessages,
+  buildTranslationSystemPrompt,
+  matchesTargetPaths,
+  mergeTranslatedBodyChunks,
+  normalizeTranslationNotes,
+  parseFrontmatterString,
+  removeFrontmatterValue,
+  serializeMarkdownDocument,
+  splitFrontmatter,
+  upsertFrontmatterValue,
+}
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -199,60 +218,6 @@ const walkMarkdownFiles = async (dir) => {
   return files.sort()
 }
 
-const splitFrontmatter = (content, path) => {
-  if (!content.startsWith('---\n')) {
-    throw new Error(`${path} does not start with YAML frontmatter`)
-  }
-
-  const end = content.indexOf('\n---', 4)
-  if (end === -1) {
-    throw new Error(`${path} has unterminated YAML frontmatter`)
-  }
-
-  const closeEnd = content.indexOf('\n', end + 4)
-  return {
-    frontmatter: content.slice(4, end),
-    body: closeEnd === -1 ? '' : content.slice(closeEnd + 1),
-  }
-}
-
-const parseFrontmatterString = (frontmatter, key) => {
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const match = frontmatter.match(new RegExp(`^${escaped}\\s*:\\s*(.*)$`, 'm'))
-  if (!match) {
-    return ''
-  }
-
-  const value = match[1].trim()
-  if (!value) {
-    return ''
-  }
-  if (
-    (value.startsWith('"') && value.endsWith('"')) ||
-    (value.startsWith("'") && value.endsWith("'"))
-  ) {
-    return value.slice(1, -1)
-  }
-  return value
-}
-
-const yamlString = (value) => JSON.stringify(String(value ?? ''))
-
-const upsertFrontmatterValue = (frontmatter, key, value) => {
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const line = `${key}: ${yamlString(value)}`
-  const pattern = new RegExp(`^${escaped}\\s*:.*$`, 'm')
-
-  if (pattern.test(frontmatter)) {
-    return frontmatter.replace(pattern, line)
-  }
-
-  return `${frontmatter.replace(/\s*$/, '')}\n${line}\n`
-}
-
-const serializeMarkdownDocument = (frontmatter, body) =>
-  `---\n${frontmatter.trim()}\n---\n${String(body || '').startsWith('\n') ? body : `\n${body || ''}`}`
-
 const parseJsonResponse = (content) => {
   const trimmed = String(content || '').trim()
   const withoutFence = trimmed
@@ -300,30 +265,22 @@ const fetchChatCompletion = async (requestBody) => {
 }
 
 const requestTranslationOnce = async (
-  { lang, sourceLanguage = config.sourceLanguage, title, description, body },
+  { lang, sourceLanguage = config.sourceLanguage, title, description, body, translationNotes = '' },
   useResponseFormat = true,
 ) => {
   const targetLanguage = getLanguageName(lang) || lang
   const requestBody = {
     model: config.model,
     temperature: 0.2,
-    messages: [
-      {
-        role: 'system',
-        content: buildTranslationSystemPrompt(),
-      },
-      {
-        role: 'user',
-        content: JSON.stringify({
-          sourceLanguage,
-          targetLanguage,
-          targetLanguageCode: lang,
-          title,
-          description,
-          body,
-        }),
-      },
-    ],
+    messages: buildTranslationMessages({
+      lang,
+      targetLanguage,
+      sourceLanguage,
+      title,
+      description,
+      body,
+      translationNotes,
+    }),
   }
 
   if (config.reasoningEffort) {
@@ -340,7 +297,10 @@ const requestTranslationOnce = async (
     const errorText = await response.text()
 
     if (useResponseFormat && [400, 404, 422].includes(response.status)) {
-      return requestTranslation({ lang, sourceLanguage, title, description, body }, false)
+      return requestTranslation(
+        { lang, sourceLanguage, title, description, body, translationNotes },
+        false,
+      )
     }
 
     const error = new Error(`Translation request failed: ${response.status} ${errorText}`)
@@ -419,8 +379,8 @@ const splitLongPart = (part, maxChars) => {
   return chunks
 }
 
-const splitBodyChunks = (body) => {
-  if (!body || body.length <= config.bodyChunkChars) {
+const splitBodyChunks = (body, maxChars = config.bodyChunkChars) => {
+  if (!body || body.length <= maxChars) {
     return [body || '']
   }
 
@@ -433,8 +393,8 @@ const splitBodyChunks = (body) => {
   const chunks = []
   let current = ''
 
-  for (const block of blocks.flatMap((part) => splitLongPart(part, config.bodyChunkChars))) {
-    if (current && current.length + block.length > config.bodyChunkChars) {
+  for (const block of blocks.flatMap((part) => splitLongPart(part, maxChars))) {
+    if (current && current.length + block.length > maxChars) {
       chunks.push(current)
       current = block
     } else {
@@ -448,10 +408,21 @@ const splitBodyChunks = (body) => {
   return chunks
 }
 
-const translateArticle = async ({ lang, sourceLanguage, title, description, body }) => {
-  const bodyChunks = splitBodyChunks(body)
+export const translateArticle = async (
+  { lang, sourceLanguage, title, description, body, translationNotes = '' },
+  translate = requestTranslation,
+  bodyChunkChars = config.bodyChunkChars,
+) => {
+  const bodyChunks = splitBodyChunks(body, bodyChunkChars)
   if (bodyChunks.length === 1) {
-    const translated = await requestTranslation({ lang, sourceLanguage, title, description, body })
+    const translated = await translate({
+      lang,
+      sourceLanguage,
+      title,
+      description,
+      body,
+      translationNotes,
+    })
     return {
       ...translated,
       body: mergeTranslatedBodyChunks([translated.body]),
@@ -459,17 +430,25 @@ const translateArticle = async ({ lang, sourceLanguage, title, description, body
   }
 
   console.log(`Chunking body into ${bodyChunks.length} requests`)
-  const metadata = await requestTranslation({ lang, sourceLanguage, title, description, body: '' })
+  const metadata = await translate({
+    lang,
+    sourceLanguage,
+    title,
+    description,
+    body: '',
+    translationNotes,
+  })
   const translatedChunks = []
 
   for (let index = 0; index < bodyChunks.length; index += 1) {
     console.log(`Translating body chunk ${index + 1}/${bodyChunks.length}`)
-    const translated = await requestTranslation({
+    const translated = await translate({
       lang,
       sourceLanguage,
       title,
       description: '',
       body: bodyChunks[index],
+      translationNotes,
     })
     translatedChunks.push(translated.body)
   }
@@ -488,6 +467,9 @@ const translateFile = async (sourcePath) => {
   let { frontmatter, body } = splitFrontmatter(sourceContent, sourceRelativePath)
   const title = parseFrontmatterString(frontmatter, 'title')
   const description = parseFrontmatterString(frontmatter, 'description')
+  const translationNotes = normalizeTranslationNotes(
+    parseFrontmatterString(frontmatter, 'translationNotes'),
+  )
   const declaredSourceLang = parseFrontmatterString(frontmatter, 'lang')
   const detectedSourceLang = detectArticleLanguage({ title, description, body })
   const sourceLang = detectedSourceLang || declaredSourceLang || config.sourceLangCode
@@ -540,9 +522,20 @@ const translateFile = async (sourcePath) => {
       }
     }
 
-    console.log(`Translating ${sourceRelativePath} -> ${lang}`)
-    const translated = await translateArticle({ lang, sourceLanguage, title, description, body })
-    let outputFrontmatter = frontmatter
+    console.log(
+      translationNotes
+        ? `Translating ${sourceRelativePath} -> ${lang} (with translation notes)`
+        : `Translating ${sourceRelativePath} -> ${lang}`,
+    )
+    const translated = await translateArticle({
+      lang,
+      sourceLanguage,
+      title,
+      description,
+      body,
+      translationNotes,
+    })
+    let outputFrontmatter = removeFrontmatterValue(frontmatter, 'translationNotes')
     outputFrontmatter = upsertFrontmatterValue(outputFrontmatter, 'title', translated.title)
     outputFrontmatter = upsertFrontmatterValue(outputFrontmatter, 'description', translated.description)
     outputFrontmatter = upsertFrontmatterValue(outputFrontmatter, 'lang', lang)
@@ -590,9 +583,17 @@ const main = async () => {
   console.log(changed ? 'Content language metadata or translations updated.' : 'Content language metadata and translations already current.')
 }
 
+const resolveRealPath = (filePath) => {
+  try {
+    return realpathSync(filePath)
+  } catch {
+    return resolve(filePath)
+  }
+}
+
 const isEntryPoint =
   Boolean(process.argv[1]) &&
-  fileURLToPath(import.meta.url) === resolve(process.argv[1])
+  resolveRealPath(fileURLToPath(import.meta.url)) === resolveRealPath(process.argv[1])
 
 if (isEntryPoint) {
   main().catch((error) => {

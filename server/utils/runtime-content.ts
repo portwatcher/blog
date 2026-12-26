@@ -421,7 +421,7 @@ const parseMarkdownDocument = async (
       path: file.relativePath,
     },
   })
-  const data = parsed.data || {}
+  const { translationNotes: _translationNotes, ...data } = parsed.data || {}
   const collectionRelativePath = collection === 'articles'
     ? stripArticleRoot(file.relativePath)
     : stripTranslationRoot(file.relativePath)
