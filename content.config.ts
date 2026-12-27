@@ -16,7 +16,8 @@ const mediaAssetSchema = z.object({
 
 const articleSource = {
   include: process.env.BLOG_CONTENT_LOCAL_INCLUDE || '**/*.md',
-  exclude: ['links/**'],
+  // Private career entries must not end up in the content database browsers can read.
+  exclude: ['links/**', 'career/**'],
   prefix: '/',
 }
 const translationSource = {

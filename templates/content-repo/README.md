@@ -23,6 +23,9 @@ categories/
   General.md
 links/
   friends.md          # friend links page, edited in Decap under Friend Links
+career/
+  profile.md          # introduction of the /career page
+  experiences/        # one file per job or course of study
 posts/
   General/
     welcome.md

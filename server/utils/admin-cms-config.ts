@@ -1,9 +1,20 @@
 import { getHeader, type H3Event } from 'h3'
 import { useRuntimeConfig } from '#imports'
 import { getCmsAuthMode } from './cms-github'
+import { careerExperiencesFolder, careerProfileFile } from './career'
 import { friendLinksFile } from './friend-links'
 
 const yamlBoolean = (value: unknown) => value === true || value === 'true' || value === '1'
+
+const bodyHint = 'Rich text: Add Component -> Media Image, Video or Tweet. Markdown mode: paste or drop an image/video to upload and insert it.'
+
+// Picked as a day, saved as a month.
+const monthField = {
+  widget: 'datetime',
+  format: 'YYYY-MM',
+  date_format: 'YYYY-MM-DD',
+  time_format: false,
+}
 
 const trimTrailingSlash = (value: string) => value.replace(/\/+$/, '')
 
@@ -154,7 +165,7 @@ export const getAdminCmsConfig = (event: H3Event) => {
             label: 'Body',
             name: 'body',
             widget: 'markdown',
-            hint: 'Rich text: Add Component -> Media Image, Video or Tweet. Markdown mode: paste or drop an image/video to upload and insert it.',
+            hint: bodyHint,
           },
         ],
       },
@@ -200,6 +211,80 @@ export const getAdminCmsConfig = (event: H3Event) => {
                   },
                 ],
               },
+            ],
+          },
+        ],
+      },
+      {
+        name: 'career',
+        label: 'Career',
+        label_singular: 'Experience',
+        description: 'Work and education shown at /career. The page is not linked from the menu.',
+        folder: careerExperiencesFolder,
+        create: true,
+        identifier_field: 'organization',
+        slug: '{{fields.start}}-{{slug}}',
+        summary: '{{organization}} - {{position}} ({{start}})',
+        sortable_fields: ['start', 'organization'],
+        fields: [
+          {
+            label: 'Type',
+            name: 'kind',
+            widget: 'select',
+            default: 'work',
+            options: [
+              { label: 'Work', value: 'work' },
+              { label: 'Education', value: 'education' },
+            ],
+          },
+          { label: 'Company or school', name: 'organization', widget: 'string' },
+          { label: 'Location', name: 'location', widget: 'string', required: false },
+          { label: 'Position or degree', name: 'position', widget: 'string', required: false },
+          { label: 'Start', name: 'start', ...monthField, hint: 'Only the month is kept.' },
+          {
+            label: 'Still ongoing',
+            name: 'current',
+            widget: 'boolean',
+            default: false,
+            required: false,
+            hint: 'Shown as lasting until now; the end date below is then ignored.',
+          },
+          {
+            label: 'End',
+            name: 'end',
+            ...monthField,
+            required: false,
+            hint: 'Only the month is kept. Left empty, the experience counts as ongoing.',
+          },
+          {
+            label: 'Private',
+            name: 'private',
+            widget: 'boolean',
+            default: false,
+            required: false,
+            hint: 'Blacks out the name, location, position and description on /career, keeping their length. The dates stay visible.',
+          },
+          { label: 'Description', name: 'body', widget: 'markdown', required: false, hint: bodyHint },
+        ],
+      },
+      {
+        name: 'career_profile',
+        label: 'Career Profile',
+        files: [
+          {
+            name: 'profile',
+            label: 'Career Profile',
+            file: careerProfileFile,
+            format: 'frontmatter',
+            fields: [
+              {
+                label: 'Heading',
+                name: 'heading',
+                widget: 'string',
+                required: false,
+                hint: 'For example your name. Leave empty to use the localized page title.',
+              },
+              { label: 'Introduction', name: 'body', widget: 'markdown', required: false, hint: bodyHint },
             ],
           },
         ],

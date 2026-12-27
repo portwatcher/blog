@@ -8,6 +8,7 @@ on:
       - posts/**
       - categories/**
       - links/**
+      - career/**
       - media/**
       - scripts/**
       - .github/workflows/deploy-blog.yml

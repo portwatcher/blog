@@ -15,6 +15,7 @@ Personal blog implementing the Classify theme of [Farbox](https://github.com/hep
 - giscus comments
 - neodb.social collections
 - Friend links page at `/friends`, edited in Decap CMS
+- Career page at `/career`, a vertical Gantt chart of work and education, reachable only by its address
 - Git-backed private content repo through Nuxt Content
 - Decap CMS at `/admin`
 - S3-compatible image/video uploads with multipart upload support
@@ -219,6 +220,10 @@ categories/
   Technology.md
 links/
   friends.md
+career/
+  profile.md
+  experiences/
+    2019-07-example.md
 posts/
   Technology/
     2026-05-23-example.md
@@ -264,6 +269,35 @@ links:
 ```
 
 `title` is optional and falls back to the localized menu title. Links without a name or an `http(s)` URL are skipped, and an avatar that is not an `http(s)` URL is ignored. A link without an avatar shows the linked site's own icon instead: the server reads the page's `<link rel="icon">` / `apple-touch-icon` tags (falling back to `/favicon.ico`) when content is refreshed, keeps a copy of the icon in memory for a day, and serves it from `/api/friends/icon/<hash>` so sites that forbid hotlinking still show up. If no icon is found or it fails to load, the first letter of the name is shown. Include `links/**` in the content repo workflow's `paths` so saving friend links also refreshes the running site.
+
+### Career Page
+
+`/career` shows an introduction and a vertical Gantt chart: time runs down to the present and each column is one job or course of study. It is not in the menu and asks search engines not to index it, but anyone who has the address can open it.
+
+Pointing at a column shows its description beside the chart; clicking keeps it open until the column is clicked again, the close button is pressed, or Escape. On narrow screens a tap opens the description in a sheet at the bottom.
+
+Edit the introduction in `/admin` under **Career Profile** (`career/profile.md`, with an optional `heading` in frontmatter) and the columns under **Career**, one file each in `career/experiences/`:
+
+```md
+---
+kind: work
+organization: Example Inc.
+location: Tokyo
+position: Engineer
+start: 2019-07
+current: false
+end: 2022-03
+private: false
+---
+
+What I did there. Markdown, images, videos and quoted posts work as in articles.
+```
+
+`kind` is `work` or `education`. `start` and `end` are months. An entry with `current: true`, or without an `end`, lasts until now. Entries without an `organization` or a valid `start` are skipped with a warning in the server log.
+
+With `private: true` the name, location, position and description are blacked out, one block for each character, while the dates and the shape of the description stay visible. This happens on the server when content is loaded: the original text, link addresses and media never reach the browser.
+
+External links on this page show the linked site's icon, looked up and served the same way as friend link icons. Include `career/**` in the content repo workflow's `paths` so saving also refreshes the running site.
 
 Generated translations are read from `translations/**/*.md`. Configure visible/generated languages with:
 

@@ -1,0 +1,30 @@
+/* Global, because blacked-out text also arrives inside rendered Markdown. */
+.redacted {
+  background: var(--color-heading);
+  color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  /* Sets the height of the ink: serif boxes are tall enough to join up between lines. */
+  font-family: var(--font-sans);
+  /* In vertical labels, keeps narrow blocks as narrow as the letters they stand for. */
+  text-orientation: sideways;
+  user-select: none;
+  word-break: break-all;
+}
+
+.redacted-media {
+  display: block;
+  aspect-ratio: 16 / 9;
+  margin: 1.5rem 0;
+  background: var(--color-heading);
+}
+
+@media (forced-colors: active) {
+  .redacted {
+    color: CanvasText;
+  }
+
+  .redacted-media {
+    border: 1px solid CanvasText;
+  }
+}

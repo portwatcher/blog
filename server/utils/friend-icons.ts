@@ -240,11 +240,16 @@ const withSiteIcon = async (link: FriendLink): Promise<FriendLink> => {
   if (link.avatar) {
     return link
   }
-  const key = await resolveSiteIconKey(link.url)
-  return { ...link, icon: key ? `${friendIconRoute}/${key}` : '' }
+  return { ...link, icon: await resolveSiteIcon(link.url) }
 }
 
 export const friendIconRoute = '/api/friends/icon'
+
+/** Address on this server of a copy of the site's icon, or an empty string. */
+export const resolveSiteIcon = async (siteUrl: string) => {
+  const key = await resolveSiteIconKey(siteUrl)
+  return key ? `${friendIconRoute}/${key}` : ''
+}
 
 export const getStoredFriendIcon = (key: string) => storedIcons.get(key)
 

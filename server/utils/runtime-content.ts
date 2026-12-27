@@ -24,6 +24,8 @@ import {
   type FriendLinksDocument,
 } from './friend-links'
 import { resolveFriendIcons } from './friend-icons'
+import { buildCareer, emptyCareer } from './career'
+import type { CareerDocument } from '../../lib/career'
 
 const execFileAsync = promisify(execFile)
 const defaultCacheTtlMs = 0
@@ -36,6 +38,7 @@ export interface RuntimeContent {
   articles: RuntimeArticleDocument[]
   translations: RuntimeArticleDocument[]
   friendLinks: FriendLinksDocument
+  career: CareerDocument
 }
 
 interface RuntimeContentConfig {
@@ -70,6 +73,7 @@ const emptyRuntimeContent: RuntimeContent = {
   articles: [],
   translations: [],
   friendLinks: emptyFriendLinks,
+  career: emptyCareer,
 }
 
 const readString = (runtimeValue: unknown, envNames: string[], fallback = '') => {
@@ -474,9 +478,21 @@ const readFriendLinks = async (file?: FileRef) => {
   return resolveFriendIcons(normalizeFriendLinks(data))
 }
 
+const readCareer = async (files: FileRef[], config: RuntimeContentConfig) => {
+  const parser = await parserPromise
+  const sources = await Promise.all(files.map(async (file) => {
+    const { data, body } = await parser(await readFile(file.absolutePath, 'utf8'))
+    return { relativePath: file.relativePath, data, body: rewriteManagedMediaUrls(body, config) }
+  }))
+  return buildCareer(sources)
+}
+
+const isCareerFile = (relativePath: string) => matchesPattern(relativePath, 'career/**/*.md')
+
 const isNonArticleFile = (relativePath: string) =>
   matchesPattern(relativePath, 'categories/**/*.md') ||
-  matchesPattern(relativePath, 'links/**/*.md')
+  matchesPattern(relativePath, 'links/**/*.md') ||
+  isCareerFile(relativePath)
 
 const loadRuntimeContentFromRoot = async (root: string, config: RuntimeContentConfig): Promise<RuntimeContent> => {
   const files = await collectMarkdownFiles(root)
@@ -492,11 +508,13 @@ const loadRuntimeContentFromRoot = async (root: string, config: RuntimeContentCo
     !isNonArticleFile(file.relativePath)
   )
   const friendLinksSource = files.find((file) => file.relativePath === friendLinksFile)
-  const [articles, translations, categoryTitles, friendLinks] = await Promise.all([
+  const careerFiles = files.filter((file) => isCareerFile(file.relativePath))
+  const [articles, translations, categoryTitles, friendLinks, career] = await Promise.all([
     Promise.all(articleFiles.map((file) => parseMarkdownDocument(file, root, 'articles', config))),
     Promise.all(translationFiles.map((file) => parseMarkdownDocument(file, root, 'translations', config))),
     readCategoryTitles(categoryFiles),
     readFriendLinks(friendLinksSource),
+    readCareer(careerFiles, config),
   ])
   const withCategoryTitle = (article: RuntimeArticleDocument) => ({
     ...article,
@@ -507,6 +525,7 @@ const loadRuntimeContentFromRoot = async (root: string, config: RuntimeContentCo
     articles: articles.map(withCategoryTitle).sort(sortArticlesByDateDesc),
     translations: translations.map(withCategoryTitle),
     friendLinks,
+    career,
   }
 }
 
@@ -584,6 +603,7 @@ export const getRuntimeContentStatus = (event?: H3Event) => {
     articles: cache?.value.articles.length ?? 0,
     translations: cache?.value.translations.length ?? 0,
     friendLinks: cache?.value.friendLinks.links.length ?? 0,
+    careerEntries: cache?.value.career.entries.length ?? 0,
   }
 }
 
