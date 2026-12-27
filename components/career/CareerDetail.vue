@@ -4,7 +4,7 @@
       v-if="pinned"
       type="button"
       class="detail-close"
-      :aria-label="$t('career.close')"
+      :aria-label="text('close')"
       @click="emit('close')"
     >
       <X
@@ -43,7 +43,7 @@
         v-if="entry.private"
         class="detail-private"
       >
-        {{ $t('career.private') }}
+        {{ text('private') }}
       </p>
     </header>
     <CareerBody
@@ -67,6 +67,7 @@ const emit = defineEmits<{
   close: []
 }>()
 
+const { text } = useCareerText()
 const formatPeriod = useCareerPeriod()
 </script>
 

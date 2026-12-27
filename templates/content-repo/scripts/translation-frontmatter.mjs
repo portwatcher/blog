@@ -267,14 +267,15 @@ export const splitFrontmatter = (content, path = '<document>') => {
     throw new Error(`${path} does not start with YAML frontmatter`)
   }
 
-  const end = normalized.indexOf('\n---', 4)
+  // From the end of the opening line, so that empty frontmatter is found as well.
+  const end = normalized.indexOf('\n---', 3)
   if (end === -1) {
     throw new Error(`${path} has unterminated YAML frontmatter`)
   }
 
   const closeEnd = normalized.indexOf('\n', end + 4)
   return {
-    frontmatter: normalized.slice(4, end),
+    frontmatter: normalized.slice(4, Math.max(4, end)),
     body: closeEnd === -1 ? '' : normalized.slice(closeEnd + 1),
   }
 }

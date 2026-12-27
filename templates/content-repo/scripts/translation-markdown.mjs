@@ -323,6 +323,70 @@ export const mergeTranslatedBodyChunks = (chunks) => {
   return mergedProse ? `${mergedProse}\n\n${footnoteBlock}` : footnoteBlock
 }
 
+const splitLongPart = (part, maxChars) => {
+  if (part.length <= maxChars) {
+    return [part]
+  }
+
+  const chunks = []
+  let current = ''
+
+  for (const line of part.split(/(?<=\n)/)) {
+    if (line.length > maxChars) {
+      if (current) {
+        chunks.push(current)
+        current = ''
+      }
+
+      for (let index = 0; index < line.length; index += maxChars) {
+        chunks.push(line.slice(index, index + maxChars))
+      }
+      continue
+    }
+
+    if (current && current.length + line.length > maxChars) {
+      chunks.push(current)
+      current = line
+    } else {
+      current += line
+    }
+  }
+
+  if (current) {
+    chunks.push(current)
+  }
+  return chunks
+}
+
+export const splitBodyChunks = (body, maxChars) => {
+  if (!body || body.length <= maxChars) {
+    return [body || '']
+  }
+
+  const parts = body.split(/(\n{2,})/)
+  const blocks = []
+  for (let index = 0; index < parts.length; index += 2) {
+    blocks.push(`${parts[index] || ''}${parts[index + 1] || ''}`)
+  }
+
+  const chunks = []
+  let current = ''
+
+  for (const block of blocks.flatMap((part) => splitLongPart(part, maxChars))) {
+    if (current && current.length + block.length > maxChars) {
+      chunks.push(current)
+      current = block
+    } else {
+      current += block
+    }
+  }
+
+  if (current) {
+    chunks.push(current)
+  }
+  return chunks
+}
+
 const normalizeMatchPath = (value) =>
   String(value || '')
     .trim()

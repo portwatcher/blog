@@ -26,6 +26,7 @@ links/
 career/
   profile.md          # introduction of the /career page
   experiences/        # one file per job or course of study
+  translations/       # generated translations of the page
 posts/
   General/
     welcome.md
@@ -118,7 +119,9 @@ The workflow detects each source post's original language from its title, descri
 
 Posts may also include an optional `translationNotes` frontmatter field (editable as **Translation notes** in `/admin`). When present, those notes are appended to the system prompt as supplemental article-specific guidance alongside the built-in translation rules (including across chunked requests) and stripped from generated files under `translations/`. Changing `translationNotes` updates the source hash so translations regenerate automatically.
 
-Run the workflow manually with `force_translate=true` to regenerate translations even when source hashes have not changed. Set `target_paths` (for example, `posts/General/welcome.md`) to restrict a manual run to specific posts.
+The `/career` page is translated by the same script and settings into `career/translations/<lang>/`. Its original language is detected from all of its text, or taken from `lang` in `career/profile.md`. Experiences with `private: true` are never sent to the translation API. `translationNotes` works in these files too.
+
+Run the workflow manually with `force_translate=true` to regenerate translations even when source hashes have not changed. Set `target_paths` (for example, `posts/General/welcome.md` or `career/profile.md`) to restrict a manual run to specific files.
 
 ### Image Build Dispatch
 

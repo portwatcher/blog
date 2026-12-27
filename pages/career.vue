@@ -2,9 +2,15 @@
   <section
     class="career"
     :class="{ 'career--open': activeEntry }"
+    :lang="languageBase(data?.lang || locale)"
   >
     <header class="career-intro">
       <h1>{{ heading }}</h1>
+      <LanguageTabs
+        class="career-languages"
+        :tabs="languageTabs"
+        :label="text('language')"
+      />
       <CareerBody
         v-if="data?.profile.children.length"
         class="career-profile"
@@ -18,10 +24,10 @@
     >
       <div class="career-legend">
         <template v-if="hasBothKinds">
-          <span class="legend-item"><i class="legend-mark"></i>{{ $t('career.work') }}</span>
-          <span class="legend-item"><i class="legend-mark legend-mark--education"></i>{{ $t('career.education') }}</span>
+          <span class="legend-item"><i class="legend-mark"></i>{{ text('work') }}</span>
+          <span class="legend-item"><i class="legend-mark legend-mark--education"></i>{{ text('education') }}</span>
         </template>
-        <span class="career-tap-hint">{{ $t('career.tapHint') }}</span>
+        <span class="career-tap-hint">{{ text('tapHint') }}</span>
       </div>
 
       <CareerTimeline
@@ -38,7 +44,7 @@
       <aside
         :id="panelId"
         class="career-panel"
-        :aria-label="$t('career.details')"
+        :aria-label="text('details')"
         @pointerenter="hold"
         @pointerleave="release"
         @focusin="hold"
@@ -61,7 +67,7 @@
             v-else
             class="career-hover-hint"
           >
-            {{ $t('career.hoverHint') }}
+            {{ text('hoverHint') }}
           </p>
         </Transition>
       </aside>
@@ -71,7 +77,7 @@
       v-else
       class="career-empty"
     >
-      {{ $t('career.empty') }}
+      {{ text('empty') }}
     </p>
   </section>
 </template>
@@ -79,15 +85,33 @@
 <script setup lang="ts">
 import '~/assets/css/career.css'
 import type { CareerResponse } from '~/lib/career'
+import { getLanguageLabel, languageBase } from '~/lib/content-language'
 
 const panelId = 'career-details'
 
 const config = useRuntimeConfig()
-const { t } = useI18n()
-const { data } = await useFetch<CareerResponse>('/api/career')
+const route = useRoute()
+const requestedLang = computed(() => String([route.query.lang].flat()[0] ?? ''))
+const { data } = await useAsyncData(
+  'career',
+  () => $fetch<CareerResponse>('/api/career', { query: { lang: requestedLang.value || undefined } }),
+  { watch: [requestedLang] },
+)
+const { locale, text } = provideCareerText(() => data.value?.lang ?? '')
+
+const languageTabs = computed(() => {
+  const { lang: activeLang = '', languages = [] } = data.value ?? {}
+  const [originalLang = ''] = languages
+  return languages.map((lang) => ({
+    lang,
+    label: getLanguageLabel(lang, originalLang),
+    active: lang === activeLang,
+    to: { path: route.path, query: { ...route.query, lang: lang === originalLang ? undefined : lang } },
+  }))
+})
 
 const entries = computed(() => data.value?.entries ?? [])
-const heading = computed(() => data.value?.heading || t('career.title'))
+const heading = computed(() => data.value?.heading || text('title'))
 const hasBothKinds = computed(() => new Set(entries.value.map(({ kind }) => kind)).size > 1)
 
 const { activeEntry, pinnedId, preview, hold, release, toggle, dismiss } = useCareerSelection(entries)
@@ -119,6 +143,18 @@ useSeoMeta({
   color: var(--color-heading);
   font-size: 1.6rem;
   font-weight: normal;
+}
+
+.career-languages {
+  justify-content: flex-start;
+  gap: 0 1.5rem;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+
+/* Lines the marks up with the heading and the text below. */
+.career-languages :deep(.language-tab) {
+  padding: 0;
 }
 
 .career-profile.post {

@@ -73,7 +73,7 @@ test('a redacted body keeps its structure and nothing that was written', async (
 
 test('private entries leave the server without their text, file name or links', async () => {
   const looked = []
-  const career = await buildCareer([
+  const { original: career } = await buildCareer([
     await source('career/experiences/2015-06-secret-labs.md', secretEntry),
     await source('career/experiences/2013-07-acme.md', `---
 kind: education

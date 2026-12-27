@@ -60,6 +60,7 @@ export default defineI18nConfig(() => ({
       },
       career: {
         title: 'Career',
+        language: 'Language',
         work: 'Work',
         education: 'Education',
         now: 'Now',
@@ -120,6 +121,7 @@ export default defineI18nConfig(() => ({
       },
       career: {
         title: '履历',
+        language: '语言',
         work: '工作',
         education: '教育',
         now: '现在',
@@ -180,6 +182,7 @@ export default defineI18nConfig(() => ({
       },
       career: {
         title: '経歴',
+        language: '言語',
         work: '職歴',
         education: '学歴',
         now: '現在',

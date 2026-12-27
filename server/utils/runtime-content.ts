@@ -25,7 +25,7 @@ import {
 } from './friend-links'
 import { resolveFriendIcons } from './friend-icons'
 import { buildCareer, emptyCareer } from './career'
-import type { CareerDocument } from '../../lib/career'
+import type { CareerContent } from '../../lib/career'
 
 const execFileAsync = promisify(execFile)
 const defaultCacheTtlMs = 0
@@ -38,7 +38,7 @@ export interface RuntimeContent {
   articles: RuntimeArticleDocument[]
   translations: RuntimeArticleDocument[]
   friendLinks: FriendLinksDocument
-  career: CareerDocument
+  career: CareerContent
 }
 
 interface RuntimeContentConfig {
@@ -603,7 +603,7 @@ export const getRuntimeContentStatus = (event?: H3Event) => {
     articles: cache?.value.articles.length ?? 0,
     translations: cache?.value.translations.length ?? 0,
     friendLinks: cache?.value.friendLinks.links.length ?? 0,
-    careerEntries: cache?.value.career.entries.length ?? 0,
+    careerEntries: cache?.value.career.original.entries.length ?? 0,
   }
 }
 

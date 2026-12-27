@@ -15,7 +15,7 @@ Personal blog implementing the Classify theme of [Farbox](https://github.com/hep
 - giscus comments
 - neodb.social collections
 - Friend links page at `/friends`, edited in Decap CMS
-- Career page at `/career`, a vertical Gantt chart of work and education, reachable only by its address
+- Career page at `/career`, a vertical Gantt chart of work and education, reachable only by its address and translated like articles
 - Git-backed private content repo through Nuxt Content
 - Decap CMS at `/admin`
 - S3-compatible image/video uploads with multipart upload support
@@ -224,6 +224,11 @@ career/
   profile.md
   experiences/
     2019-07-example.md
+  translations/            # generated
+    en/
+      profile.md
+      experiences/
+        2019-07-example.md
 posts/
   Technology/
     2026-05-23-example.md
@@ -299,7 +304,15 @@ With `private: true` the name, location, position and description are blacked ou
 
 External links on this page show the linked site's icon, looked up and served the same way as friend link icons. Include `career/**` in the content repo workflow's `paths` so saving also refreshes the running site.
 
-Generated translations are read from `translations/**/*.md`. Configure visible/generated languages with:
+The page has the same language tabs as articles, with the original marked, and the same `?lang=<code>` addresses. Dates and labels on it follow the language being read. `scripts/translate-posts.mjs` in the content repo translates it together with the articles, through the same API and settings, into `career/translations/<lang>/`; the workflow has to commit `career` as well as `posts` and `translations`.
+
+- The whole page counts as written in one language, which is detected from all of its text. Set `lang` in `career/profile.md` (**Original language** in `/admin`) if that gets it wrong.
+- Private experiences are never sent to the translation API, and making one private deletes its translations.
+- Names, locations, positions, the heading and the Markdown are translated; dates and other settings always come from the original file. Editing only those does not translate anything again.
+- `translationNotes` works as in articles, for instance to give a company's name in another language. A generated file can also be corrected by hand: it is kept until the original text changes.
+- A part without a translation is shown in the original language.
+
+Generated translations of articles are read from `translations/**/*.md`. Configure visible/generated languages with:
 
 ```env
 NUXT_PUBLIC_TRANSLATION_LANGUAGES=zh,en,ja

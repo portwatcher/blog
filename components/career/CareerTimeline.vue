@@ -16,7 +16,7 @@
       <span
         class="axis-now"
         :style="{ top: `${timeline.now}%` }"
-      >{{ $t('career.now') }}</span>
+      >{{ text('now') }}</span>
     </div>
 
     <div class="plot">
@@ -79,8 +79,8 @@
                   />
                 </span>
                 <span class="visually-hidden">
-                  <template v-if="entry.private">{{ $t('career.private') }}</template>
-                  {{ $t(`career.${entry.kind}`) }}, {{ formatPeriod(entry) }}
+                  <template v-if="entry.private">{{ text('private') }}</template>
+                  {{ text(entry.kind) }}, {{ formatPeriod(entry) }}
                 </span>
               </span>
             </button>
@@ -108,6 +108,7 @@ const emit = defineEmits<{
   toggle: [id: string]
 }>()
 
+const { text } = useCareerText()
 const formatPeriod = useCareerPeriod()
 const timeline = computed(() => buildCareerTimeline(props.entries, props.today))
 

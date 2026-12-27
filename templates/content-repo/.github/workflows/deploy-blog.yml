@@ -20,7 +20,7 @@ on:
         type: boolean
         default: false
       target_paths:
-        description: Optional comma-separated post paths to translate (all posts when empty)
+        description: Optional comma-separated post or career paths to translate (everything when empty)
         required: false
         type: string
         default: ''
@@ -62,7 +62,7 @@ jobs:
         with:
           node-version: 20
 
-      - name: Translate posts
+      - name: Translate posts and career page
         env:
           TRANSLATION_OPENAI_API_KEY: ${{ secrets.TRANSLATION_OPENAI_API_KEY }}
           TRANSLATION_OPENAI_BASE_URL: ${{ secrets.TRANSLATION_OPENAI_BASE_URL }}
@@ -80,14 +80,21 @@ jobs:
 
       - name: Commit content updates
         run: |
-          if [ -z "$(git status --porcelain -- posts translations)" ]; then
+          paths=()
+          for path in posts translations career; do
+            if [ -e "$path" ]; then
+              paths+=("$path")
+            fi
+          done
+
+          if [ -z "$(git status --porcelain -- "${paths[@]}")" ]; then
             echo "No content updates to commit."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add posts translations
+          git add -- "${paths[@]}"
           git commit -m "Update detected languages and generated translations [skip ci]"
           git push
 

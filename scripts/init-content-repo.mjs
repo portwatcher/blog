@@ -310,8 +310,12 @@ const applyPlaceholders = (value, placeholders) =>
 
 const automationFileModes = new Map([
   ['.github/workflows/deploy-blog.yml', new Set(['translate', 'build', 'deploy'])],
+  ['scripts/translate-career.mjs', new Set(['translate', 'build', 'deploy'])],
   ['scripts/translate-posts.mjs', new Set(['translate', 'build', 'deploy'])],
+  ['scripts/translation-client.mjs', new Set(['translate', 'build', 'deploy'])],
+  ['scripts/translation-files.mjs', new Set(['translate', 'build', 'deploy'])],
   ['scripts/translation-frontmatter.mjs', new Set(['translate', 'build', 'deploy'])],
+  ['scripts/translation-language.mjs', new Set(['translate', 'build', 'deploy'])],
   ['scripts/translation-markdown.mjs', new Set(['translate', 'build', 'deploy'])],
 ])
 

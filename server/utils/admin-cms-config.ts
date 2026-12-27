@@ -3,6 +3,7 @@ import { useRuntimeConfig } from '#imports'
 import { getCmsAuthMode } from './cms-github'
 import { careerExperiencesFolder, careerProfileFile } from './career'
 import { friendLinksFile } from './friend-links'
+import { uiLocales } from '../../utils/ui-locale'
 
 const yamlBoolean = (value: unknown) => value === true || value === 'true' || value === '1'
 
@@ -14,6 +15,14 @@ const monthField = {
   format: 'YYYY-MM',
   date_format: 'YYYY-MM-DD',
   time_format: false,
+}
+
+const translationNotesField = {
+  label: 'Translation notes',
+  name: 'translationNotes',
+  widget: 'text',
+  required: false,
+  hint: 'Optional supplemental guidance sent to the translation LLM alongside the default rules (glossary, tone, terms to keep untranslated, cultural context, or footnote hints).',
 }
 
 const trimTrailingSlash = (value: string) => value.replace(/\/+$/, '')
@@ -139,13 +148,7 @@ export const getAdminCmsConfig = (event: H3Event) => {
               { label: 'Private', value: 'private' },
             ],
           },
-          {
-            label: 'Translation notes',
-            name: 'translationNotes',
-            widget: 'text',
-            required: false,
-            hint: 'Optional supplemental guidance sent to the translation LLM alongside the default rules (glossary, tone, terms to keep untranslated, cultural context, or footnote hints).',
-          },
+          translationNotesField,
           { label: 'Legacy path', name: 'legacyPath', widget: 'hidden', required: false },
           {
             label: 'Cover image',
@@ -262,8 +265,9 @@ export const getAdminCmsConfig = (event: H3Event) => {
             widget: 'boolean',
             default: false,
             required: false,
-            hint: 'Blacks out the name, location, position and description on /career, keeping their length. The dates stay visible.',
+            hint: 'Blacks out the name, location, position and description on /career, keeping their length. The dates stay visible. Private experiences are not sent for translation.',
           },
+          translationNotesField,
           { label: 'Description', name: 'body', widget: 'markdown', required: false, hint: bodyHint },
         ],
       },
@@ -284,6 +288,15 @@ export const getAdminCmsConfig = (event: H3Event) => {
                 required: false,
                 hint: 'For example your name. Leave empty to use the localized page title.',
               },
+              {
+                label: 'Original language',
+                name: 'lang',
+                widget: 'select',
+                required: false,
+                options: uiLocales.map(({ code, label }) => ({ label, value: code })),
+                hint: 'The language you write this page in, experiences included. Leave empty to detect it.',
+              },
+              translationNotesField,
               { label: 'Introduction', name: 'body', widget: 'markdown', required: false, hint: bodyHint },
             ],
           },

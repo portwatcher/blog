@@ -19,25 +19,10 @@
         </span>
       </h1>
 
-      <nav
-        v-if="languageTabs.length > 1"
-        class="language-tabs"
-        aria-label="Article language"
-        role="tablist"
-      >
-        <NuxtLink
-          v-for="tab in languageTabs"
-          :key="tab.lang"
-          class="language-tab"
-          :to="tab.to"
-          replace
-          :class="{ active: tab.active }"
-          :aria-selected="tab.active"
-          role="tab"
-        >
-          {{ tab.label }}
-        </NuxtLink>
-      </nav>
+      <LanguageTabs
+        :tabs="languageTabs"
+        label="Article language"
+      />
     </header>
 
     <ContentRenderer
@@ -71,6 +56,12 @@
 
 <script setup lang="ts">
 import '~/assets/css/article-markdown.css'
+import {
+  getLanguageLabel,
+  languageBase,
+  languagesAlign,
+  parseLanguageList,
+} from '~/lib/content-language'
 
 // Key by decoded article title and language query so in-page hash jumps
 // and percent-encoding differences from browser popstate never remount the page.
@@ -95,11 +86,6 @@ const article = ref<Article | null>(null)
 const articleTitle = ref<HTMLElement | null>(null)
 const articleTitleText = ref<HTMLElement | null>(null)
 const titleOwnedByTransition = ref(false)
-const languageLabels: Record<string, string> = {
-  zh: '中文',
-  en: 'English',
-  ja: '日本語',
-}
 
 const getRouteTitle = (value: unknown) =>
   String(Array.isArray(value) ? value[0] || '' : value || '')
@@ -157,10 +143,7 @@ titleOwnedByTransition.value = Boolean(
 )
 
 const configuredTranslationLanguages = computed(() =>
-  String(config.public.translationLanguages || 'zh,en,ja')
-    .split(',')
-    .map((lang) => lang.trim())
-    .filter(Boolean),
+  parseLanguageList(config.public.translationLanguages || 'zh,en,ja'),
 )
 
 const currentLang = computed(() =>
@@ -179,21 +162,6 @@ const getArticleQuery = () => ({
   lang: currentLang.value || undefined,
   password: password.value || undefined,
 })
-
-const normalizeLanguage = (lang: string) => String(lang || '').trim().toLowerCase()
-const languageBase = (lang: string) => normalizeLanguage(lang).split('-')[0]
-const languagesAlign = (left: string, right: string) => {
-  const normalizedLeft = normalizeLanguage(left)
-  const normalizedRight = normalizeLanguage(right)
-
-  return normalizedLeft === normalizedRight || languageBase(normalizedLeft) === languageBase(normalizedRight)
-}
-
-const getLanguageLabel = (lang: string) => {
-  const label = languageLabels[lang] || languageLabels[languageBase(lang)] || lang.toUpperCase()
-
-  return languagesAlign(lang, sourceLang.value) ? `${label}(original)` : label
-}
 
 const availableLanguageCodes = computed(() => {
   const codes = [sourceLang.value]
@@ -296,7 +264,7 @@ watch(initialArticle, (value) => {
 const languageTabs = computed(() =>
   availableLanguageCodes.value.map((lang) => ({
     lang,
-    label: getLanguageLabel(lang),
+    label: getLanguageLabel(lang, sourceLang.value),
     active: languagesAlign(activeLang.value, lang),
     to: languageRoute(lang),
   })),
@@ -394,36 +362,6 @@ const unlock = async function () {
   padding-top: 1.25rem;
 }
 
-.language-tabs {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin: 0 0 -1px;
-  padding: 0 0.25rem;
-  font-size: 0.9rem;
-  line-height: 1;
-}
-
-.language-tab {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 0.95rem;
-  border-bottom: 2px solid transparent;
-  color: var(--color-muted);
-  text-decoration: none;
-}
-
-.language-tab:hover,
-.language-tab.active {
-  color: var(--color-heading);
-}
-
-.language-tab.active {
-  border-bottom-color: var(--color-heading);
-}
-
 .date {
   color: var(--color-muted);
   font-size: 0.875rem;
@@ -439,11 +377,6 @@ const unlock = async function () {
 @media (max-width: 640px) {
   .article-header {
     text-align: left;
-  }
-
-  .language-tabs {
-    justify-content: flex-start;
-    padding-left: 0;
   }
 }
 </style>

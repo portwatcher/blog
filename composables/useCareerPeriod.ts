@@ -1,8 +1,8 @@
 import type { CareerEntry } from '~/lib/career'
 
-/** Formats an entry's months in the interface language, e.g. "Jul 2019 – Present". */
+/** Formats an entry's months in the language of the page, e.g. "Jul 2019 – Present". */
 export const useCareerPeriod = () => {
-  const { locale, t } = useI18n()
+  const { locale, text } = useCareerText()
   const formatter = computed(() => new Intl.DateTimeFormat(locale.value, {
     year: 'numeric',
     month: 'short',
@@ -11,5 +11,5 @@ export const useCareerPeriod = () => {
   const formatMonth = (month: string) => formatter.value.format(new Date(`${month}-01T00:00:00Z`))
 
   return ({ start, end }: Pick<CareerEntry, 'start' | 'end'>) =>
-    `${formatMonth(start)} – ${end ? formatMonth(end) : t('career.present')}`
+    `${formatMonth(start)} – ${end ? formatMonth(end) : text('present')}`
 }

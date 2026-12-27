@@ -2,14 +2,18 @@ import type { MDCNode, MDCRoot } from '@nuxtjs/mdc'
 import {
   parseMonth,
   sortCareerEntries,
+  type CareerContent,
   type CareerDocument,
   type CareerEntry,
 } from '../../lib/career'
+import { languagesAlign } from '../../lib/content-language'
 import { redactBody, redactText } from './career-redaction'
 import { resolveSiteIcon } from './friend-icons'
 
 export const careerProfileFile = 'career/profile.md'
 export const careerExperiencesFolder = 'career/experiences'
+const translationPath = /^career\/translations\/([^/]+)\/(.+)$/
+const translatedFields = ['heading', 'organization', 'location', 'position']
 
 export interface CareerSource {
   relativePath: string
@@ -21,10 +25,10 @@ type IconResolver = (siteUrl: string) => Promise<string>
 
 const emptyBody: MDCRoot = { type: 'root', children: [] }
 
-export const emptyCareer: CareerDocument = {
-  heading: '',
-  profile: emptyBody,
-  entries: [],
+export const emptyCareer: CareerContent = {
+  originalLang: '',
+  original: { heading: '', profile: emptyBody, entries: [] },
+  translations: {},
 }
 
 const readText = (value: unknown) =>
@@ -32,23 +36,30 @@ const readText = (value: unknown) =>
 
 const isOn = (value: unknown) => value === true || value === 'true'
 
-const normalizeEntry = ({ relativePath, data, body }: CareerSource): Omit<CareerEntry, 'id'> | undefined => {
-  const organization = readText(data.organization)
-  const start = parseMonth(data.start)
-  if (!organization || !start) {
-    console.warn(`Skipped ${relativePath}: a career entry needs an organization and a start month.`)
-    return undefined
+const isPublishable = ({ relativePath, data }: CareerSource) => {
+  if (relativePath === careerProfileFile) {
+    return true
   }
+  if (!relativePath.startsWith(`${careerExperiencesFolder}/`)) {
+    return false
+  }
+  if (!readText(data.organization) || !parseMonth(data.start)) {
+    console.warn(`Skipped ${relativePath}: a career entry needs an organization and a start month.`)
+    return false
+  }
+  return true
+}
 
+const normalizeEntry = ({ data, body }: CareerSource): Omit<CareerEntry, 'id'> => {
   const isPrivate = isOn(data.private)
   const conceal = isPrivate ? redactText : (value: string) => value
 
   return {
     kind: data.kind === 'education' ? 'education' : 'work',
-    organization: conceal(organization),
+    organization: conceal(readText(data.organization)),
     location: conceal(readText(data.location)),
     position: conceal(readText(data.position)),
-    start,
+    start: parseMonth(data.start),
     end: isOn(data.current) ? '' : parseMonth(data.end),
     private: isPrivate,
     body: isPrivate ? redactBody(body) : { type: 'root', children: body.children },
@@ -100,24 +111,99 @@ const withLinkIcons = async (career: CareerDocument, resolveIcon: IconResolver):
   }
 }
 
+const buildDocument = (sources: CareerSource[]): CareerDocument => {
+  const profile = sources.find(({ relativePath }) => relativePath === careerProfileFile)
+  const entries = sources.filter((source) => source !== profile).map(normalizeEntry)
+
+  return {
+    heading: readText(profile?.data.heading),
+    profile: profile ? { type: 'root', children: profile.body.children } : emptyBody,
+    // Numbered rather than named after the file, whose name gives a private entry away.
+    // The order depends on dates alone, so an entry has the same id in every language.
+    entries: sortCareerEntries(entries).map((entry, index) => ({ ...entry, id: `experience-${index + 1}` })),
+  }
+}
+
+/** Takes the words from the translation and everything else, privacy included, from the source. */
+const translateSource = (source: CareerSource, translation: CareerSource | undefined): CareerSource => {
+  if (!translation || isOn(source.data.private)) {
+    return source
+  }
+  const words = translatedFields
+    .filter((field) => readText(source.data[field]) && readText(translation.data[field]))
+    .map((field) => [field, translation.data[field]])
+  return {
+    ...source,
+    data: { ...source.data, ...Object.fromEntries(words) },
+    body: translation.body.children.length > 0 ? translation.body : source.body,
+  }
+}
+
+const groupTranslations = (sources: CareerSource[]) => {
+  const languages = new Map<string, Map<string, CareerSource>>()
+  for (const source of sources) {
+    const [, lang, path] = translationPath.exec(source.relativePath) ?? []
+    if (!lang) {
+      continue
+    }
+    const translations = languages.get(lang) ?? new Map<string, CareerSource>()
+    languages.set(lang, translations.set(`career/${path}`, source))
+  }
+  return languages
+}
+
 /**
  * Private entries are blacked out here, before the content is cached, so their
  * text is out of reach of every route and page that reads it.
  */
-export const buildCareer = (
-  sources: CareerSource[],
+export const buildCareer = async (
+  files: CareerSource[],
   resolveIcon: IconResolver = resolveSiteIcon
-): Promise<CareerDocument> => {
-  const profile = sources.find(({ relativePath }) => relativePath === careerProfileFile)
-  const entries = sources
-    .filter(({ relativePath }) => relativePath.startsWith(`${careerExperiencesFolder}/`))
-    .map(normalizeEntry)
-    .filter((entry) => entry !== undefined)
+): Promise<CareerContent> => {
+  const sources = files.filter(isPublishable)
+  const icons = new Map<string, Promise<string>>()
+  const resolveIconOnce: IconResolver = (site) => {
+    const icon = icons.get(site) ?? resolveIcon(site)
+    icons.set(site, icon)
+    return icon
+  }
 
-  return withLinkIcons({
-    heading: readText(profile?.data.heading),
-    profile: profile ? { type: 'root', children: profile.body.children } : emptyBody,
-    // Numbered rather than named after the file, whose name gives a private entry away.
-    entries: sortCareerEntries(entries).map((entry, index) => ({ ...entry, id: `experience-${index + 1}` })),
-  }, resolveIcon)
+  const translations: CareerContent['translations'] = {}
+  let originalLang = readText(sources.find(({ relativePath }) => relativePath === careerProfileFile)?.data.lang)
+  for (const [lang, translated] of groupTranslations(files)) {
+    const translatedSources = sources.map((source) => translateSource(source, translated.get(source.relativePath)))
+    if (translatedSources.every((source, index) => source === sources[index])) {
+      continue
+    }
+    translations[lang] = await withLinkIcons(buildDocument(translatedSources), resolveIconOnce)
+    originalLang ||= readText([...translated.values()][0]?.data.sourceLang)
+  }
+
+  return {
+    originalLang,
+    original: await withLinkIcons(buildDocument(sources), resolveIconOnce),
+    translations,
+  }
+}
+
+/** Finds the version to show, falling back to the original, and lists the ones to choose from. */
+export const selectCareerVersion = (
+  { originalLang, original, translations }: CareerContent,
+  { translationLanguages, originalLanguage }: { translationLanguages: string[], originalLanguage: string },
+  requestedLang: string
+) => {
+  const codes = Object.keys(translations)
+  // Translations written by hand need not say what they were made from.
+  const sourceLang = originalLang || (codes.length > 0 ? originalLanguage : '')
+  const versions = translationLanguages.flatMap((lang) => {
+    const code = codes.find((candidate) => languagesAlign(candidate, lang))
+    return code && !languagesAlign(code, sourceLang) ? [{ lang, career: translations[code] }] : []
+  })
+  const selected = versions.find(({ lang }) => languagesAlign(lang, requestedLang))
+
+  return {
+    ...(selected?.career ?? original),
+    lang: selected?.lang ?? sourceLang,
+    languages: [sourceLang, ...versions.map(({ lang }) => lang)].filter(Boolean),
+  }
 }

@@ -23,7 +23,19 @@ export interface CareerDocument {
   entries: CareerEntry[]
 }
 
+/** The page as it was written, and its translations by language code. */
+export interface CareerContent {
+  /** Language of the original; empty while nothing says which one it is. */
+  originalLang: string
+  original: CareerDocument
+  translations: Record<string, CareerDocument>
+}
+
 export interface CareerResponse extends CareerDocument {
+  /** Language of this version. */
+  lang: string
+  /** Everything the page can be read in, the original first. */
+  languages: string[]
   /** The current month, as YYYY-MM, so server rendering and hydration agree. */
   today: string
 }
