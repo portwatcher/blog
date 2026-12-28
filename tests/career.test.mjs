@@ -131,19 +131,44 @@ test('the chart runs down from the first year to the end of the current month', 
     { start: '2024-07', end: '2024-01' },
   ], '2024-12')
 
-  assert.equal(timeline.span, 2)
-  assert.equal(timeline.now, 100)
-  assert.deepEqual(timeline.years, [{ year: 2023, top: 0 }, { year: 2024, top: 50 }])
-  assert.deepEqual(timeline.columns.map(({ top, bottom }) => [top, bottom]), [
-    [0, 50],
-    [75, 100],
+  assert.equal(timeline.months, 24)
+  assert.equal(timeline.now, 25)
+  assert.deepEqual(timeline.years, [{ year: 2023, start: 1, end: 13 }, { year: 2024, start: 13, end: 25 }])
+  assert.deepEqual(timeline.columns.map(({ start, end }) => [start, end]), [
+    [1, 13],
+    [19, 25],
     // An end before the start still leaves a month to point at.
-    [75, 79.167],
+    [19, 20],
   ])
 })
 
 test('an end in the future goes past the line for now', () => {
   const timeline = buildCareerTimeline([{ start: '2024-01', end: '2025-12' }], '2024-12')
-  assert.equal(timeline.now, 50)
-  assert.equal(timeline.columns[0].bottom, 100)
+  assert.equal(timeline.now, 13)
+  assert.equal(timeline.columns[0].end, 25)
+})
+
+test('locations are numbered without a trace of the private ones', async () => {
+  const entry = (start, location, more = '') => source(
+    `career/experiences/${start}.md`,
+    `---\norganization: Company\nstart: ${start}\nlocation: ${location}\n${more}---\n`,
+  )
+  const places = async (...sources) => {
+    const { original, translations } = await buildCareer(await Promise.all(sources))
+    return [original, ...Object.values(translations)].map(({ entries }) => entries.map(({ place }) => place))
+  }
+  const visible = [entry('2014-01', '杭州'), entry('2018-01', '东京'), entry('2020-01', '东京'), entry('2021-01', "''")]
+
+  assert.deepEqual(await places(...visible), [[1, 2, 2, 0]])
+  // One in a place of its own, one in a place that others are in.
+  assert.deepEqual(
+    await places(...visible, entry('2015-01', '深圳', 'private: true\n'), entry('2019-01', '东京', 'private: true\n')),
+    [[1, 0, 2, 0, 2, 0]],
+  )
+  // Translations that spell a place in two ways.
+  assert.deepEqual(await places(
+    ...visible,
+    source('career/translations/ja/experiences/2018-01.md', '---\nlocation: 日本、東京\n---\n'),
+    source('career/translations/ja/experiences/2020-01.md', '---\nlocation: 日本・東京\n---\n'),
+  ), [[1, 2, 2, 0], [1, 2, 2, 0]])
 })

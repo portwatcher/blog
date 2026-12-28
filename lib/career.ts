@@ -14,6 +14,11 @@ export interface CareerEntry {
   end: string
   /** The text of a private entry is blacked out on the server and never sent. */
   private: boolean
+  /**
+   * Number of the location, from 1, the same for entries in the same place.
+   * 0 without a location and for private entries, whose location stays unknown.
+   */
+  place: number
   body: MDCRoot
 }
 
@@ -42,16 +47,17 @@ export interface CareerResponse extends CareerDocument {
 
 export interface CareerColumn {
   entry: CareerEntry
-  /** Distances from the top of the chart, in percent. */
-  top: number
-  bottom: number
+  /** Grid lines the bar runs between; there is one row for each month. */
+  start: number
+  end: number
 }
 
 export interface CareerTimeline {
   columns: CareerColumn[]
-  years: { year: number, top: number }[]
-  /** Length of the whole chart in years. */
-  span: number
+  years: { year: number, start: number, end: number }[]
+  /** Number of rows. */
+  months: number
+  /** Grid line at the end of the current month. */
   now: number
 }
 
@@ -95,22 +101,21 @@ export const buildCareerTimeline = (entries: CareerEntry[], today: string): Care
   const earliest = Math.min(now - 1, ...spans.map(({ start }) => start))
   const first = Math.floor(earliest / monthsPerYear) * monthsPerYear
   const last = Math.max(now, ...spans.map(({ end }) => end))
-  const toPercent = (month: number) =>
-    Math.round((month - first) / (last - first) * 1e5) / 1e3
+  const toLine = (month: number) => month - first + 1
 
   const years: CareerTimeline['years'] = []
   for (let month = first; month < last; month += monthsPerYear) {
-    years.push({ year: month / monthsPerYear, top: toPercent(month) })
+    years.push({
+      year: month / monthsPerYear,
+      start: toLine(month),
+      end: toLine(Math.min(month + monthsPerYear, last)),
+    })
   }
 
   return {
-    columns: spans.map(({ entry, start, end }) => ({
-      entry,
-      top: toPercent(start),
-      bottom: toPercent(end),
-    })),
+    columns: spans.map(({ entry, start, end }) => ({ entry, start: toLine(start), end: toLine(end) })),
     years,
-    span: (last - first) / monthsPerYear,
-    now: toPercent(now),
+    months: last - first,
+    now: toLine(now),
   }
 }

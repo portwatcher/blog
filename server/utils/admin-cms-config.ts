@@ -236,7 +236,7 @@ export const getAdminCmsConfig = (event: H3Event) => {
             widget: 'select',
             default: 'work',
             options: [
-              { label: 'Work', value: 'work' },
+              { label: 'Work or experience', value: 'work' },
               { label: 'Education', value: 'education' },
             ],
           },
@@ -265,7 +265,7 @@ export const getAdminCmsConfig = (event: H3Event) => {
             widget: 'boolean',
             default: false,
             required: false,
-            hint: 'Blacks out the name, location, position and description on /career, keeping their length. The dates stay visible. Private experiences are not sent for translation.',
+            hint: 'Blacks out the name, location, position and description on /career, keeping their length, and leaves the column without a location color. The dates stay visible. Private experiences are not sent for translation.',
           },
           translationNotesField,
           { label: 'Description', name: 'body', widget: 'markdown', required: false, hint: bodyHint },

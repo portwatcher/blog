@@ -50,7 +50,24 @@ const isPublishable = ({ relativePath, data }: CareerSource) => {
   return true
 }
 
-const normalizeEntry = ({ data, body }: CareerSource): Omit<CareerEntry, 'id'> => {
+/**
+ * Numbers the locations in the order they first come up. Private entries take no
+ * part: neither a number nor a gap in the numbers may hint at where they were.
+ */
+const numberPlaces = (sources: CareerSource[]) => {
+  const located = sources
+    .filter(({ data }) => !isOn(data.private) && readText(data.location))
+    .map(({ relativePath, data }) => ({
+      relativePath,
+      start: parseMonth(data.start),
+      end: parseMonth(data.end),
+      place: readText(data.location).toLowerCase().replace(/\s+/g, ' '),
+    }))
+  const places = [...new Set(sortCareerEntries(located).map(({ place }) => place))]
+  return new Map(located.map(({ relativePath, place }) => [relativePath, places.indexOf(place) + 1]))
+}
+
+const normalizeEntry = ({ data, body }: CareerSource, place: number): Omit<CareerEntry, 'id'> => {
   const isPrivate = isOn(data.private)
   const conceal = isPrivate ? redactText : (value: string) => value
 
@@ -62,6 +79,7 @@ const normalizeEntry = ({ data, body }: CareerSource): Omit<CareerEntry, 'id'> =
     start: parseMonth(data.start),
     end: isOn(data.current) ? '' : parseMonth(data.end),
     private: isPrivate,
+    place: isPrivate ? 0 : place,
     body: isPrivate ? redactBody(body) : { type: 'root', children: body.children },
   }
 }
@@ -111,9 +129,11 @@ const withLinkIcons = async (career: CareerDocument, resolveIcon: IconResolver):
   }
 }
 
-const buildDocument = (sources: CareerSource[]): CareerDocument => {
+const buildDocument = (sources: CareerSource[], places: Map<string, number>): CareerDocument => {
   const profile = sources.find(({ relativePath }) => relativePath === careerProfileFile)
-  const entries = sources.filter((source) => source !== profile).map(normalizeEntry)
+  const entries = sources
+    .filter((source) => source !== profile)
+    .map((source) => normalizeEntry(source, places.get(source.relativePath) ?? 0))
 
   return {
     heading: readText(profile?.data.heading),
@@ -161,6 +181,8 @@ export const buildCareer = async (
   resolveIcon: IconResolver = resolveSiteIcon
 ): Promise<CareerContent> => {
   const sources = files.filter(isPublishable)
+  // From the original, because translations may spell one place in several ways.
+  const places = numberPlaces(sources)
   const icons = new Map<string, Promise<string>>()
   const resolveIconOnce: IconResolver = (site) => {
     const icon = icons.get(site) ?? resolveIcon(site)
@@ -175,13 +197,13 @@ export const buildCareer = async (
     if (translatedSources.every((source, index) => source === sources[index])) {
       continue
     }
-    translations[lang] = await withLinkIcons(buildDocument(translatedSources), resolveIconOnce)
+    translations[lang] = await withLinkIcons(buildDocument(translatedSources, places), resolveIconOnce)
     originalLang ||= readText([...translated.values()][0]?.data.sourceLang)
   }
 
   return {
     originalLang,
-    original: await withLinkIcons(buildDocument(sources), resolveIconOnce),
+    original: await withLinkIcons(buildDocument(sources, places), resolveIconOnce),
     translations,
   }
 }

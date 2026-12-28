@@ -300,6 +300,10 @@ What I did there. Markdown, images, videos and quoted posts work as in articles.
 
 `kind` is `work` or `education`. `start` and `end` are months. An entry with `current: true`, or without an `end`, lasts until now. Entries without an `organization` or a valid `start` are skipped with a warning in the server log.
 
+The scale of the chart is not even: a month is as tall as the longest name around it needs, so names always fit inside their bars.
+
+Entries in the same `location` share a color, so write a place the same way each time; translations keep the colors of the original. There are eight colors, given out from the oldest entry on; later locations, entries without one and private entries are gray.
+
 With `private: true` the name, location, position and description are blacked out, one block for each character, while the dates and the shape of the description stay visible. This happens on the server when content is loaded: the original text, link addresses and media never reach the browser.
 
 External links on this page show the linked site's icon, looked up and served the same way as friend link icons. Include `career/**` in the content repo workflow's `paths` so saving also refreshes the running site.

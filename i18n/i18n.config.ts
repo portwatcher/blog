@@ -61,7 +61,7 @@ export default defineI18nConfig(() => ({
       career: {
         title: 'Career',
         language: 'Language',
-        work: 'Work',
+        work: 'Work or experience',
         education: 'Education',
         now: 'Now',
         present: 'Present',
@@ -122,7 +122,7 @@ export default defineI18nConfig(() => ({
       career: {
         title: '履历',
         language: '语言',
-        work: '工作',
+        work: '工作或经历',
         education: '教育',
         now: '现在',
         present: '至今',
@@ -183,7 +183,7 @@ export default defineI18nConfig(() => ({
       career: {
         title: '経歴',
         language: '言語',
-        work: '職歴',
+        work: '職歴・経験',
         education: '学歴',
         now: '現在',
         present: '現在',

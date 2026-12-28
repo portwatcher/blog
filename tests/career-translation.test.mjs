@@ -226,6 +226,7 @@ Ran the website, see [docs](https://docs.example.com).
       start: '2019-07',
       end: '2022-03',
       private: false,
+      place: 1,
       body: undefined,
     },
   )
