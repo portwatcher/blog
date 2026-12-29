@@ -7,6 +7,7 @@ import {
   type CareerEntry,
 } from '../../lib/career'
 import { languagesAlign } from '../../lib/content-language'
+import { hidesSameText, redactMarkedText } from './career-private-text'
 import { redactBody, redactText } from './career-redaction'
 import { resolveSiteIcon } from './friend-icons'
 
@@ -80,7 +81,7 @@ const normalizeEntry = ({ data, body }: CareerSource, place: number): Omit<Caree
     end: isOn(data.current) ? '' : parseMonth(data.end),
     private: isPrivate,
     place: isPrivate ? 0 : place,
-    body: isPrivate ? redactBody(body) : { type: 'root', children: body.children },
+    body: isPrivate ? redactBody(body) : redactMarkedText(body).body,
   }
 }
 
@@ -137,7 +138,7 @@ const buildDocument = (sources: CareerSource[], places: Map<string, number>): Ca
 
   return {
     heading: readText(profile?.data.heading),
-    profile: profile ? { type: 'root', children: profile.body.children } : emptyBody,
+    profile: profile ? redactMarkedText(profile.body).body : emptyBody,
     // Numbered rather than named after the file, whose name gives a private entry away.
     // The order depends on dates alone, so an entry has the same id in every language.
     entries: sortCareerEntries(entries).map((entry, index) => ({ ...entry, id: `experience-${index + 1}` })),
@@ -147,6 +148,9 @@ const buildDocument = (sources: CareerSource[], places: Map<string, number>): Ca
 /** Takes the words from the translation and everything else, privacy included, from the source. */
 const translateSource = (source: CareerSource, translation: CareerSource | undefined): CareerSource => {
   if (!translation || isOn(source.data.private)) {
+    return source
+  }
+  if (translation.body.children.length > 0 && !hidesSameText(source.body, translation.body)) {
     return source
   }
   const words = translatedFields
@@ -173,7 +177,7 @@ const groupTranslations = (sources: CareerSource[]) => {
 }
 
 /**
- * Private entries are blacked out here, before the content is cached, so their
+ * Private entries and passages are blacked out here, before the content is cached, so their
  * text is out of reach of every route and page that reads it.
  */
 export const buildCareer = async (

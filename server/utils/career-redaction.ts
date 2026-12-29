@@ -2,7 +2,7 @@ import type { MDCElement, MDCNode, MDCRoot } from '@nuxtjs/mdc'
 
 const narrowBlock = '█'
 const wideBlock = '■'
-const redactedFormula = narrowBlock.repeat(3)
+export const redactedFormula = narrowBlock.repeat(3)
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 
@@ -18,6 +18,8 @@ const structuralTags = new Set([
   'pre', 'code', 'strong', 'b', 'em', 'i', 'del', 's', 'u', 'mark', 'small', 'kbd', 'sup', 'sub', 'span',
   'div', 'section', 'figure', 'figcaption',
 ])
+export const isStructuralTag = (tag: string) => structuralTags.has(tag)
+
 const droppedTags = new Set(['input', 'script', 'style', 'template', 'binding'])
 
 /** Replaces every visible character with a block, one for one; spaces stay so lines still wrap. */
@@ -29,21 +31,21 @@ export const redactText = (value: string) =>
     return wideCharacter.test(segment) ? wideBlock : narrowBlock
   }).join('')
 
-const redactedSpan = (value: string): MDCElement => ({
+export const redactedSpan = (value: string): MDCElement => ({
   type: 'element',
   tag: 'span',
-  props: { className: ['redacted'] },
+  props: { className: ['redacted'], ariaHidden: 'true' },
   children: [{ type: 'text', value }],
 })
 
-const redactedMedia = (): MDCElement => ({
+export const redactedMedia = (): MDCElement => ({
   type: 'element',
   tag: 'span',
   props: { className: ['redacted-media'] },
   children: [],
 })
 
-const isScreenReaderOnly = (node: MDCElement) => {
+export const isScreenReaderOnly = (node: MDCElement) => {
   const className = node.props?.className ?? node.props?.class
   return (Array.isArray(className) ? className : String(className ?? '').split(' ')).includes('sr-only')
 }

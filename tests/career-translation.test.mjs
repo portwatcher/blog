@@ -156,6 +156,22 @@ test('the career page is translated into the other languages, without its privat
   })
 })
 
+test('private words inside a public entry are not sent and return in the translation', async () => {
+  const path = 'career/experiences/2019-07-acme.md'
+  await withContentRepo({
+    'career/profile.md': profile,
+    [path]: acme.replace('负责官网', '为 ^^绝密客户^^ 负责官网'),
+  }, async ({ requests, translate, read }) => {
+    await translate()
+    assert.doesNotMatch(JSON.stringify(requests), /绝密客户/)
+    const [request] = requests.filter(({ content }) => content.organization)
+    assert.match(request.content.body, /为 \^\^1\^\^ 负责官网/)
+    assert.match(request.system, /Keep each one exactly as it is/)
+    assert.ok(requests.every(({ system, content }) => !content.heading || !system.includes('withheld')))
+    assert.match(await read('career/translations/en/experiences/2019-07-acme.md'), /为 \^\^绝密客户\^\^ 负责官网/)
+  })
+})
+
 test('the original language can be stated when detection would get it wrong', async () => {
   await withContentRepo({
     'career/profile.md': profile.replace('---\n', '---\nlang: ja\n'),

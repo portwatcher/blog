@@ -273,7 +273,7 @@ links:
 ---
 ```
 
-`title` is optional and falls back to the localized menu title. Links without a name or an `http(s)` URL are skipped, and an avatar that is not an `http(s)` URL is ignored. A link without an avatar shows the linked site's own icon instead: the server reads the page's `<link rel="icon">` / `apple-touch-icon` tags (falling back to `/favicon.ico`) when content is refreshed, keeps a copy of the icon in memory for a day, and serves it from `/api/friends/icon/<hash>` so sites that forbid hotlinking still show up. If no icon is found or it fails to load, the first letter of the name is shown. Include `links/**` in the content repo workflow's `paths` so saving friend links also refreshes the running site.
+`title` is optional and falls back to the localized menu title. Links without a name or an `http(s)` URL are skipped, and an avatar that is not an `http(s)` URL is ignored. A link without an avatar shows the linked site's own icon instead: the server reads the page's `<link rel="icon">` / `apple-touch-icon` tags (falling back to `/favicon.ico`) when content is refreshed, keeps a copy of the icon in memory for a day, and serves it from `/api/friends/icon/<hash>` so sites that forbid hotlinking still show up. A site that does not answer is asked again in the background for a few hours, and the pages pick up its icon once it does. If no icon is found or it fails to load, the first letter of the name is shown. Include `links/**` in the content repo workflow's `paths` so saving friend links also refreshes the running site.
 
 ### Career Page
 
@@ -306,12 +306,15 @@ Entries in the same `location` share a color, so write a place the same way each
 
 With `private: true` the name, location, position and description are blacked out, one block for each character, while the dates and the shape of the description stay visible. This happens on the server when content is loaded: the original text, link addresses and media never reach the browser.
 
+To hide only part of a public experience, or of the introduction, select the words in the admin editor and press **Make private**. They are stored between `^^` and `^^`, which can also be typed by hand, and blacked out on the server in the same way. A link with private words in it loses its address. A marker without its partner hides the whole paragraph, and two such paragraphs hide everything between them. The markers only work in `career/`, not in articles.
+
 External links on this page show the linked site's icon, looked up and served the same way as friend link icons. Include `career/**` in the content repo workflow's `paths` so saving also refreshes the running site.
 
 The page has the same language tabs as articles, with the original marked, and the same `?lang=<code>` addresses. Dates and labels on it follow the language being read. `scripts/translate-posts.mjs` in the content repo translates it together with the articles, through the same API and settings, into `career/translations/<lang>/`; the workflow has to commit `career` as well as `posts` and `translations`.
 
 - The whole page counts as written in one language, which is detected from all of its text. Set `lang` in `career/profile.md` (**Original language** in `/admin`) if that gets it wrong.
 - Private experiences are never sent to the translation API, and making one private deletes its translations.
+- Private words inside `^^` markers are not sent either; the script puts them back into the translation, where the site blacks them out. After they change, the original is shown in place of a translation until that has been made anew.
 - Names, locations, positions, the heading and the Markdown are translated; dates and other settings always come from the original file. Editing only those does not translate anything again.
 - `translationNotes` works as in articles, for instance to give a company's name in another language. A generated file can also be corrected by hand: it is kept until the original text changes.
 - A part without a translation is shown in the original language.

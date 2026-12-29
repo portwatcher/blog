@@ -65,7 +65,7 @@ test('a redacted body keeps its structure and nothing that was written', async (
   assert.equal(redacted.children[0].tag, 'h2')
   assert.equal(countCharacters(readText(redacted.children[0])), countCharacters('机密标题 Classified'))
   assert.doesNotMatch(
-    JSON.stringify(redacted),
+    JSON.stringify(redacted).replaceAll('ariaHidden', ''),
     /secret|classified|机密|hidden|confidential|leakedCode|href|objectKey|"id"|user-content/i,
   )
   assert.equal(JSON.stringify(redacted).match(/redacted-media/g).length, 2)

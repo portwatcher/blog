@@ -9,6 +9,8 @@ const yamlBoolean = (value: unknown) => value === true || value === 'true' || va
 
 const bodyHint = 'Rich text: Add Component -> Media Image, Video or Tweet. Markdown mode: paste or drop an image/video to upload and insert it.'
 
+const careerBodyHint = `Select text and press "Make private" to black it out on the page; it is stored between ^^ and ^^ and never leaves the server. Pictures and embeds in the selection stay visible. ${bodyHint}`
+
 // Picked as a day, saved as a month.
 const monthField = {
   widget: 'datetime',
@@ -268,7 +270,7 @@ export const getAdminCmsConfig = (event: H3Event) => {
             hint: 'Blacks out the name, location, position and description on /cv, keeping their length, and leaves the column without a location color. The dates stay visible. Private experiences are not sent for translation.',
           },
           translationNotesField,
-          { label: 'Description', name: 'body', widget: 'markdown', required: false, hint: bodyHint },
+          { label: 'Description', name: 'body', widget: 'markdown', required: false, hint: careerBodyHint },
         ],
       },
       {
@@ -297,7 +299,7 @@ export const getAdminCmsConfig = (event: H3Event) => {
                 hint: 'The language you write this page in, experiences included. Leave empty to detect it.',
               },
               translationNotesField,
-              { label: 'Introduction', name: 'body', widget: 'markdown', required: false, hint: bodyHint },
+              { label: 'Introduction', name: 'body', widget: 'markdown', required: false, hint: careerBodyHint },
             ],
           },
         ],

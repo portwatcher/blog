@@ -1,6 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 import { config, requestCompletion } from './translation-client.mjs'
+import { hideTranslationSecrets, listSecretTokens } from './translation-private-text.mjs'
 import { rootDir, sha256, walkMarkdownFiles } from './translation-files.mjs'
 import {
   countLanguageSignals,
@@ -102,6 +103,10 @@ export const buildCareerTranslationMessages = ({
     `- Return only strict JSON with string fields: ${Object.keys(content).join(', ')}.`,
   ]
 
+  if (listSecretTokens(body).length > 0) {
+    rules.push('- Tokens like ^^1^^ stand for text that is withheld from you. Keep each one exactly as it is, once, where it belongs in the sentence.')
+  }
+
   if (translationNotes) {
     rules.push(
       '',
@@ -124,24 +129,40 @@ export const buildCareerTranslationMessages = ({
   ]
 }
 
+/** Asks again when a token for withheld text got lost, and rather leaves the text untranslated than without it. */
+const translateChunk = async (request) => {
+  const tokens = listSecretTokens(request.body).join()
+  for (let attempt = 1; ; attempt += 1) {
+    const answer = await requestCompletion(buildCareerTranslationMessages(request))
+    const body = String(answer.body || request.body)
+    if (listSecretTokens(body).join() === tokens) {
+      return { ...answer, body }
+    }
+    if (attempt === config.maxRetries) {
+      console.warn('Kept a passage in the original language: its private text did not survive translation.')
+      return { ...answer, body: request.body }
+    }
+  }
+}
+
 const translateDocument = async ({ fields, body, translationNotes }, lang, sourceLang) => {
+  const { text, restore } = hideTranslationSecrets(body)
   const answers = []
-  for (const chunk of splitBodyChunks(body, config.bodyChunkChars)) {
-    const answer = await requestCompletion(buildCareerTranslationMessages({
+  for (const chunk of splitBodyChunks(text, config.bodyChunkChars)) {
+    answers.push(await translateChunk({
       lang,
       sourceLanguage: getLanguageName(sourceLang),
       fields,
       body: chunk,
       translationNotes,
     }))
-    answers.push({ ...answer, body: String(answer.body || chunk) })
   }
 
   return {
     fields: Object.fromEntries(
       Object.entries(fields).map(([name, value]) => [name, String(answers[0][name] || value).trim()]),
     ),
-    body: mergeTranslatedBodyChunks(answers.map((answer) => answer.body)),
+    body: restore(mergeTranslatedBodyChunks(answers.map((answer) => answer.body))),
   }
 }
 
