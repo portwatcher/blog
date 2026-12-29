@@ -310,7 +310,7 @@ To hide only part of a public experience, or of the introduction, select the wor
 
 External links on this page show the linked site's icon, looked up and served the same way as friend link icons. Include `career/**` in the content repo workflow's `paths` so saving also refreshes the running site.
 
-The page has the same language tabs as articles, with the original marked, and the same `?lang=<code>` addresses. Dates and labels on it follow the language being read. `scripts/translate-posts.mjs` in the content repo translates it together with the articles, through the same API and settings, into `career/translations/<lang>/`; the workflow has to commit `career` as well as `posts` and `translations`.
+The page has the same language tabs as articles, with the original marked, and the same `?lang=<code>` addresses. Without `?lang=` it opens in the interface language, or in the original if there is no translation into that. Dates and labels on it follow the language being read. `scripts/translate-posts.mjs` in the content repo translates it together with the articles, through the same API and settings, into `career/translations/<lang>/`; the workflow has to commit `career` as well as `posts` and `translations`.
 
 - The whole page counts as written in one language, which is detected from all of its text. Set `lang` in `career/profile.md` (**Original language** in `/admin`) if that gets it wrong.
 - Private experiences are never sent to the translation API, and making one private deletes its translations.

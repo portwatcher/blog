@@ -93,10 +93,12 @@ const panelId = 'career-details'
 
 const config = useRuntimeConfig()
 const route = useRoute()
-const requestedLang = computed(() => String([route.query.lang].flat()[0] ?? ''))
+const { locale: uiLocale } = useI18n()
+// Without a language in the address the page follows the interface language.
+const requestedLang = computed(() => String([route.query.lang].flat()[0] || uiLocale.value))
 const { data } = await useAsyncData(
   'career',
-  () => $fetch<CareerResponse>('/api/career', { query: { lang: requestedLang.value || undefined } }),
+  () => $fetch<CareerResponse>('/api/career', { query: { lang: requestedLang.value } }),
   { watch: [requestedLang] },
 )
 const { locale, text } = provideCareerText(() => data.value?.lang ?? '')
@@ -108,7 +110,7 @@ const languageTabs = computed(() => {
     lang,
     label: getLanguageLabel(lang, originalLang),
     active: lang === activeLang,
-    to: { path: route.path, query: { ...route.query, lang: lang === originalLang ? undefined : lang } },
+    to: { path: route.path, query: { ...route.query, lang } },
   }))
 })
 
