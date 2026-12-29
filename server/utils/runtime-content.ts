@@ -23,7 +23,7 @@ import {
   normalizeFriendLinks,
   type FriendLinksDocument,
 } from './friend-links'
-import { resolveFriendIcons } from './friend-icons'
+import { onSiteIconRecovered, resolveFriendIcons } from './friend-icons'
 import { buildCareer, emptyCareer } from './career'
 import type { CareerContent } from '../../lib/career'
 
@@ -561,6 +561,10 @@ const startRuntimeContentRefresh = (config: RuntimeContentConfig) => {
     return pendingRuntimeContent.promise
   }
 
+  onSiteIconRecovered(() => {
+    refreshAfterPending(config)
+  })
+
   const promise = loadRuntimeContent(config)
     .then((value) => cacheRuntimeContent(config, value))
     .finally(() => {
@@ -577,6 +581,12 @@ const refreshRuntimeContentInBackground = (config: RuntimeContentConfig) => {
   void startRuntimeContentRefresh(config).catch((error) => {
     console.error('Failed to refresh runtime blog content.', error)
   })
+}
+
+/** A refresh under way may have passed the point where the news would reach it. */
+const refreshAfterPending = (config: RuntimeContentConfig) => {
+  const pending = pendingRuntimeContent?.promise ?? Promise.resolve()
+  void Promise.allSettled([pending]).then(() => refreshRuntimeContentInBackground(config))
 }
 
 export const refreshRuntimeContent = async (event?: H3Event): Promise<RuntimeContent> =>

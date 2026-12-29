@@ -7,6 +7,8 @@ const maxIconBytes = 512 * 1024
 const maxDeclaredIconsTried = 3
 const foundTtlMs = 24 * 60 * 60 * 1000
 const missingTtlMs = 60 * 60 * 1000
+// Content may not be read again for days, so a site that did not answer is asked again meanwhile.
+const retryDelaysMs = [30 * 1000, 2 * 60 * 1000, 10 * 60 * 1000, 60 * 60 * 1000, 6 * 60 * 60 * 1000]
 // The page shows icons at 44 CSS px, so anything past 2x that is wasted bytes.
 const idealIconSize = 96
 const requestHeaders = {
@@ -43,6 +45,8 @@ interface IconCandidate {
 
 const siteIcons = new Map<string, SiteIconEntry>()
 const storedIcons = new Map<string, StoredFriendIcon>()
+const retryingSites = new Set<string>()
+let notifyRecovery: () => void = () => undefined
 
 const readAttribute = (tag: string, name: string) => {
   const pattern = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i')
@@ -146,8 +150,17 @@ const readBodyPrefix = async (response: Response, maxBytes: number, isEnough?: (
   return { chunks, complete }
 }
 
+/** Tells a site in trouble, worth asking again, from one that has no such file. */
+const assertAnswered = async (response: Response) => {
+  if (response.status >= 500 || response.status === 429) {
+    await response.body?.cancel().catch(() => undefined)
+    throw new Error(`${response.url} answered ${response.status}`)
+  }
+}
+
 const findDeclaredIcons = async (siteUrl: string, signal: AbortSignal) => {
   const response = await fetch(siteUrl, { headers: requestHeaders, redirect: 'follow', signal })
+  await assertAnswered(response)
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined)
     return []
@@ -176,6 +189,7 @@ const readIconType = (response: Response, iconUrl: string) => {
 
 const downloadIcon = async (iconUrl: string, signal: AbortSignal): Promise<StoredFriendIcon | undefined> => {
   const response = await fetch(iconUrl, { headers: requestHeaders, redirect: 'follow', signal })
+  await assertAnswered(response)
   const contentType = response.ok ? readIconType(response, iconUrl) : ''
   if (!contentType) {
     await response.body?.cancel().catch(() => undefined)
@@ -193,16 +207,24 @@ const downloadIcon = async (iconUrl: string, signal: AbortSignal): Promise<Store
 
 const lookupSiteIcon = async (siteUrl: string) => {
   const signal = AbortSignal.timeout(lookupTimeoutMs)
-  const declared = await findDeclaredIcons(siteUrl, signal).catch(() => [])
-  const iconUrls = [...declared.slice(0, maxDeclaredIconsTried), new URL('/favicon.ico', siteUrl).href]
+  let unanswered = false
+  const noteFailure = () => {
+    unanswered = true
+    return undefined
+  }
 
-  for (const iconUrl of iconUrls) {
-    const icon = await downloadIcon(iconUrl, signal).catch(() => undefined)
+  // Asked for along with the page, so a slow page does not use up the time for both.
+  const fallback = downloadIcon(new URL('/favicon.ico', siteUrl).href, signal).catch(noteFailure)
+  const declared = await findDeclaredIcons(siteUrl, signal).catch(noteFailure) ?? []
+
+  for (const iconUrl of declared.slice(0, maxDeclaredIconsTried)) {
+    const icon = await downloadIcon(iconUrl, signal).catch(noteFailure)
     if (icon) {
-      return icon
+      return { icon, unanswered }
     }
   }
-  return undefined
+  const icon = await fallback
+  return { icon, unanswered }
 }
 
 const storeIcon = (icon: StoredFriendIcon) => {
@@ -220,20 +242,62 @@ const dropUnusedIcons = () => {
   }
 }
 
+const rememberIcon = (siteUrl: string, icon: StoredFriendIcon) => {
+  const key = storeIcon(icon)
+  siteIcons.set(siteUrl, { key, expiresAt: Date.now() + foundTtlMs })
+  return key
+}
+
+const retryLater = (siteUrl: string, attempt = 0) => {
+  const delay = retryDelaysMs[attempt]
+  if (delay === undefined) {
+    retryingSites.delete(siteUrl)
+    return
+  }
+
+  retryingSites.add(siteUrl)
+  setTimeout(async () => {
+    // A content refresh may have found it in the meantime.
+    if (siteIcons.get(siteUrl)?.key) {
+      retryingSites.delete(siteUrl)
+      return
+    }
+    const { icon, unanswered } = await lookupSiteIcon(siteUrl)
+    if (icon) {
+      rememberIcon(siteUrl, icon)
+      retryingSites.delete(siteUrl)
+      notifyRecovery()
+      return
+    }
+    retryLater(siteUrl, unanswered ? attempt + 1 : retryDelaysMs.length)
+  }, delay).unref()
+}
+
 const resolveSiteIconKey = async (siteUrl: string) => {
   const cached = siteIcons.get(siteUrl)
   if (cached && cached.expiresAt > Date.now()) {
     return cached.key
   }
 
-  const icon = await lookupSiteIcon(siteUrl)
+  const { icon, unanswered } = await lookupSiteIcon(siteUrl)
+  if (icon) {
+    return rememberIcon(siteUrl, icon)
+  }
+
   // A site that is briefly down keeps the icon found earlier.
-  const key = icon ? storeIcon(icon) : cached?.key ?? ''
-  siteIcons.set(siteUrl, {
-    key,
-    expiresAt: Date.now() + (icon ? foundTtlMs : missingTtlMs),
-  })
+  const key = cached?.key ?? ''
+  const needsRetry = unanswered && !key
+  siteIcons.set(siteUrl, { key, expiresAt: needsRetry ? 0 : Date.now() + missingTtlMs })
+  if (needsRetry && !retryingSites.has(siteUrl)) {
+    console.warn(`No answer while looking for the icon of ${siteUrl}; trying again later.`)
+    retryLater(siteUrl)
+  }
   return key
+}
+
+/** Sets what to do once a site that did not answer has handed over its icon after all. */
+export const onSiteIconRecovered = (listener: () => void) => {
+  notifyRecovery = listener
 }
 
 const withSiteIcon = async (link: FriendLink): Promise<FriendLink> => {
