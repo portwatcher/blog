@@ -43,7 +43,9 @@
 
       <aside
         :id="panelId"
+        ref="panel"
         class="career-panel"
+        :style="{ '--panel-top': `${panelTop}px` }"
         :aria-label="text('details')"
         @pointerenter="hold"
         @pointerleave="release"
@@ -119,6 +121,24 @@ const { activeEntry, pinnedId, preview, hold, release, toggle, dismiss } = useCa
 const sheet = ref<HTMLElement | null>(null)
 watch(() => activeEntry.value?.id, () => {
   sheet.value?.scrollTo(0, 0)
+})
+
+// Until the page is scrolled the panel starts well below the top of the window,
+// so its height follows its position to keep its last lines on screen.
+const panel = ref<HTMLElement | null>(null)
+const panelTop = ref(0)
+const measurePanel = () => {
+  panelTop.value = Math.max(0, Math.round(panel.value?.getBoundingClientRect().top ?? 0))
+}
+watch(activeEntry, measurePanel, { flush: 'post' })
+onMounted(() => {
+  measurePanel()
+  window.addEventListener('scroll', measurePanel, { passive: true })
+  window.addEventListener('resize', measurePanel)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', measurePanel)
+  window.removeEventListener('resize', measurePanel)
 })
 
 useSeoMeta({
@@ -222,12 +242,14 @@ useSeoMeta({
 
   .career-sheet {
     box-sizing: border-box;
-    /* Short enough to stay whole beside the end of the chart, above the page's bottom margin. */
-    max-height: calc(100vh - 11.5rem);
+    /*
+     * Ends above the bottom of the window, and is short enough to stay whole
+     * beside the end of the chart, above the page's bottom margin.
+     */
+    max-height: max(12rem, min(100vh - 11.5rem, 100vh - var(--panel-top) - 0.75rem));
     padding: 0.75rem;
     margin: -0.75rem;
     overflow-y: auto;
-    overscroll-behavior: contain;
   }
 
   .career-panel-enter-active {
