@@ -15,7 +15,7 @@ Personal blog implementing the Classify theme of [Farbox](https://github.com/hep
 - giscus comments
 - neodb.social collections
 - Friend links page at `/friends`, edited in Decap CMS
-- Career page at `/career`, a vertical Gantt chart of work and education, reachable only by its address and translated like articles
+- Career page at `/cv`, a vertical Gantt chart of work and education, reachable only by its address and translated like articles
 - Git-backed private content repo through Nuxt Content
 - Decap CMS at `/admin`
 - S3-compatible image/video uploads with multipart upload support
@@ -277,7 +277,7 @@ links:
 
 ### Career Page
 
-`/career` shows an introduction and a vertical Gantt chart: time runs down to the present and each column is one job or course of study. It is not in the menu and asks search engines not to index it, but anyone who has the address can open it.
+`/cv` shows an introduction and a vertical Gantt chart: time runs down to the present and each column is one job or course of study. It is not in the menu and asks search engines not to index it, but anyone who has the address can open it.
 
 Pointing at a column shows its description beside the chart; clicking keeps it open until the column is clicked again, the close button is pressed, or Escape. On narrow screens a tap opens the description in a sheet at the bottom.
 

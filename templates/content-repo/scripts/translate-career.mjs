@@ -195,7 +195,7 @@ const removeStaleTranslations = async (documents, sourceLang) => {
 }
 
 /**
- * Translates the page at /career. All of it counts as written in one language,
+ * Translates the page at /cv. All of it counts as written in one language,
  * so readers can be told which version is the original.
  */
 export const translateCareer = async (targetPaths = []) => {
